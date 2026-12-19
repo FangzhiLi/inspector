@@ -43,6 +43,16 @@ describe("WelcomeNameGate", () => {
     expect((button as HTMLButtonElement).disabled).toBe(true);
   });
 
+  it("frosts the app behind it and keeps the icon unframed", async () => {
+    const { gate } = await load();
+    render(<gate.WelcomeNameGate />);
+    const overlay = document.querySelector('[data-slot="dialog-overlay"]');
+    expect(overlay?.className).toContain("backdrop-blur");
+    expect(overlay?.className).not.toContain("bg-overlay");
+    const icon = document.querySelector('img[src="/mcp_jam.svg"]');
+    expect(icon?.className).not.toContain("ring-");
+  });
+
   it("saves the name on Enter and gets out of the way", async () => {
     const { gate, store } = await load();
     render(<gate.WelcomeNameGate />);

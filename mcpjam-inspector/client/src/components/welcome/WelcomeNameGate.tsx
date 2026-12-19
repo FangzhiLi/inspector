@@ -55,6 +55,9 @@ function WelcomeNameForm() {
       <DialogContent
         showCloseButton={false}
         onEscapeKeyDown={(event) => event.preventDefault()}
+        // Frosted glass, asked for by the demo's design: the app stays visible
+        // behind the card, washed out and blurred, instead of the usual scrim.
+        overlayClassName="bg-background/40 backdrop-blur-md"
         className="gap-0 overflow-visible rounded-2xl px-8 pt-14 pb-8 sm:max-w-md"
       >
         {/* The app icon sits on the card's top edge, half above it. */}
@@ -62,7 +65,7 @@ function WelcomeNameForm() {
           src="/mcp_jam.svg"
           alt=""
           aria-hidden="true"
-          className="absolute -top-9 left-1/2 size-[72px] -translate-x-1/2 rounded-[18px] ring-4 ring-background"
+          className="absolute -top-9 left-1/2 size-[72px] -translate-x-1/2 rounded-[18px]"
         />
         <form onSubmit={handleSubmit} className="flex flex-col">
           <DialogTitle className="text-center text-2xl font-semibold tracking-tight text-foreground">
