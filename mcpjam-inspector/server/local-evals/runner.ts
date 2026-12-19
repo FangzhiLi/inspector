@@ -637,6 +637,7 @@ async function executeLocalEvalRun(
       const runTrial = async () => {
         if (handle.stop) return;
         startedAt = Date.now();
+        entry.startedAt = startedAt;
         entry.status = "running";
         run.phase = `Running ${entry.harnessId}: ${entry.caseTitle} (${completed}/${run.results.length})`;
         saveLocalEvalRun(run, "update");
@@ -687,7 +688,10 @@ async function executeLocalEvalRun(
         entry.error = message;
         entry.reasons.push(message);
       } finally {
-        if (entry.status !== "queued") completed += 1;
+        if (entry.status !== "queued") {
+          completed += 1;
+          entry.finishedAt = Date.now();
+        }
         run.summaries = summarizeLocalEvalRun(run.harnesses, run.results, run.trials);
         saveLocalEvalRun(run, "update");
       }
