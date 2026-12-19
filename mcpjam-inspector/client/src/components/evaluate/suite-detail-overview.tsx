@@ -120,6 +120,7 @@ import { useLatestLocalRuns } from "./local-evals/use-latest-local-runs";
 import { LocalCaseClientTable } from "./local-evals/LocalCaseClientTable";
 import { useRunPicks } from "./local-evals/use-run-picks";
 import { LocalLivePanel } from "./local-evals/LocalLivePanel";
+import { liveLaunchGroup } from "./local-evals/local-live-model";
 import { LocalRunPickBar } from "./local-evals/LocalRunPickBar";
 
 export const SUITE_EMPTY_CASES_TITLE = "No cases yet";
@@ -304,6 +305,15 @@ export function SuiteDetailOverview({
     refreshLocalRuns,
     deleteLocalRun,
   } = useSuiteLocalRuns(suite._id, suite.name);
+  // A launch still running shows in the live panel; its runs join the table
+  // once every client has finished.
+  const tableLocalRuns = useMemo(() => {
+    if (!isLocalEvalSuiteId(suite._id)) return projectedLocalRuns;
+    const live = new Set(liveLaunchGroup(localRuns).map((run) => run.id));
+    return projectedLocalRuns.filter(
+      (entry) => !live.has(entry.projectRow._id),
+    );
+  }, [suite._id, localRuns, projectedLocalRuns]);
   // Recent runs gain "Account" once the listed runs used more than one.
   const showAccounts =
     useEvalAccountSelectionEnabled() && runsUsedSeveralAccounts(runs);
@@ -381,16 +391,15 @@ export function SuiteDetailOverview({
     );
     return [
       ...cloudRows,
-      ...projectedLocalRuns.map((entry) => entry.historyRow),
+      ...tableLocalRuns.map((entry) => entry.historyRow),
     ].sort((a, b) => b.date - a.date);
   }, [
     runs,
-    projectedLocalRuns,
+    tableLocalRuns,
     metricsByRun,
     suite,
     hostNamesById,
     projectEnvironmentsEnabled,
-    projectedLocalRuns,
   ]);
   const filterOptions = useMemo(() => {
     const options = dependentFilterOptions(historyRows, {
@@ -439,7 +448,7 @@ export function SuiteDetailOverview({
         },
       ]),
     );
-    for (const entry of projectedLocalRuns) {
+    for (const entry of tableLocalRuns) {
       details.set(entry.projectRow._id, entry.detail);
     }
     const projectRows: ProjectRunRow[] = [
@@ -461,7 +470,7 @@ export function SuiteDetailOverview({
         completedAt: run.completedAt ?? null,
         durationMs: null,
       })),
-      ...projectedLocalRuns.map((entry) => entry.projectRow),
+      ...tableLocalRuns.map((entry) => entry.projectRow),
     ];
     const launches = groupProjectRuns(projectRows, details).flatMap(
       (group) => group.launches,
@@ -505,7 +514,7 @@ export function SuiteDetailOverview({
     };
   }, [
     runs,
-    projectedLocalRuns,
+    tableLocalRuns,
     metricsByRun,
     suite,
     historyRows,
@@ -586,7 +595,7 @@ export function SuiteDetailOverview({
    */
   const showRunHistory =
     runs.length > 0 ||
-    localRuns.length > 0 ||
+    tableLocalRuns.length > 0 ||
     runsLoading ||
     runHistoryStatus === "CanLoadMore" ||
     runHistoryStatus === "LoadingMore";
@@ -1019,11 +1028,15 @@ export function SuiteDetailOverview({
             ) : null}
           </div>
 
-          <SuiteRunHistorySnapshot
-            runs={snapshotRuns}
-            metricsByRun={metricsByRun}
-            nav={runsHealth && { ...runsHealth, countsRun }}
-          />
+          {/* Local runs are never scored, so the health strip would only
+              ever say "No scored runs". */}
+          {isLocalSuite ? null : (
+            <SuiteRunHistorySnapshot
+              runs={snapshotRuns}
+              metricsByRun={metricsByRun}
+              nav={runsHealth && { ...runsHealth, countsRun }}
+            />
+          )}
 
           {filteredRows.length === 0 ? (
             <div
