@@ -30,7 +30,7 @@ export function VerdictBadge({ verdict }: { verdict: CaseVerdict }) {
 }
 
 /** The trial a row opens on: the first one any client did not pass. */
-function firstFailingTrial(row: ReportRow): number {
+export function firstFailingTrial(row: ReportRow): number {
   const failing = row.cells.flatMap(({ result }) =>
     result.trials
       .filter((entry) => entry.status !== "done" || !entry.passed)
@@ -39,7 +39,7 @@ function firstFailingTrial(row: ReportRow): number {
   return failing.length > 0 ? Math.min(...failing) : 1;
 }
 
-function TrialPicker({
+export function TrialPicker({
   trials,
   selected,
   onSelect,
