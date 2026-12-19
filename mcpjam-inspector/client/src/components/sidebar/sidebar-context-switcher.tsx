@@ -9,6 +9,7 @@ import {
   LogIn,
   Plus,
   Settings,
+  UserPen,
 } from "lucide-react";
 import { useInspectorAuth } from "@/hooks/use-inspector-auth";
 import {
@@ -44,6 +45,10 @@ import { OrgIconBadge, ProjectIconBadge } from "./context-icon-badges";
 import { CreateOrganizationDialog } from "@/components/organization/CreateOrganizationDialog";
 import { CreateProjectDialog } from "@/components/project/CreateProjectDialog";
 import { captureAppSignInReturnPath } from "@/lib/app-signin-return-path";
+import {
+  startEditingGuestDisplayName,
+  useGuestDisplayName,
+} from "@/lib/guest-display-name";
 
 interface SidebarContextSwitcherProps {
   activeProjectId: string;
@@ -104,6 +109,10 @@ export function SidebarContextSwitcher({
     { isAuthenticated },
   );
   const showSignInChip = !user;
+  // The welcome page's name stands in for the organization, for guests only:
+  // a signed-in user's context is their real organization.
+  const { name: storedGuestName } = useGuestDisplayName();
+  const guestName = user ? null : storedGuestName;
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [view, setView] = useState<"projects" | "organizations">("projects");
@@ -245,12 +254,22 @@ export function SidebarContextSwitcher({
       data-state={menuOpen ? "open" : "closed"}
       className="h-10 p-1.5 data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
     >
-      <OrgIconBadge org={activeOrg} size={8} />
+      {guestName ? (
+        <Avatar className="size-8 rounded-lg">
+          <AvatarFallback className="rounded-lg bg-muted text-muted-foreground text-sm font-medium">
+            {getInitials(guestName)}
+          </AvatarFallback>
+        </Avatar>
+      ) : (
+        <OrgIconBadge org={activeOrg} size={8} />
+      )}
       {/* Organization first and bold, project beneath it: the org is the
           broader context, and reading them the other way round made the
           heading change every time you switched project inside one org. */}
       <div className="grid flex-1 text-left text-xs leading-tight group-data-[collapsible=icon]:hidden min-w-0">
-        <span className="truncate font-semibold">{organizationName}</span>
+        <span className="truncate font-semibold">
+          {guestName ?? organizationName}
+        </span>
         <span className="truncate text-xs text-muted-foreground">
           {projectName}
         </span>
@@ -303,7 +322,23 @@ export function SidebarContextSwitcher({
   const projectsView = (
     <>
       <div className="flex items-center gap-1 px-1.5 pt-1.5 pb-1">
-        {showSignInChip ? (
+        {guestName ? (
+          <button
+            type="button"
+            onClick={() => {
+              startEditingGuestDisplayName();
+              setMenuOpen(false);
+            }}
+            className="flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left hover:bg-accent transition-colors"
+          >
+            <div className="flex items-center justify-center size-6 rounded-md bg-muted text-muted-foreground shrink-0">
+              <UserPen className="size-3.5" />
+            </div>
+            <span className="flex-1 min-w-0 text-[13px] font-medium truncate">
+              Change name
+            </span>
+          </button>
+        ) : showSignInChip ? (
           <button
             type="button"
             data-testid="org-sign-in-button"
