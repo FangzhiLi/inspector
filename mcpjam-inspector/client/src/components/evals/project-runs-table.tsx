@@ -926,6 +926,11 @@ export function ProjectRunsTable({
     );
   }
 
+  // Local runs carry no CI git context: with only those, "Commit" is all dashes.
+  const showCommit = launches.some((launch) =>
+    launch.runs.some((row) => !isLocalEvalRunId(row._id)),
+  );
+
   return (
     <div
       className={cn(
@@ -1250,6 +1255,7 @@ export function ProjectRunsTable({
                 showSuite
                 showActions={showActions}
                 pickable={runPicks.enabled}
+                showCommit={showCommit}
               />
             ) : (
               <TableHeader>
@@ -1304,7 +1310,7 @@ export function ProjectRunsTable({
                   <TableCell
                     colSpan={
                       evaluateLayout
-                        ? 12 + (runPicks.enabled ? 1 : 0)
+                        ? (showCommit ? 12 : 11) + (runPicks.enabled ? 1 : 0)
                         : (historyMetricsEnabled ? 9 : 7) +
                           (showGitContext ? 3 : 0)
                     }
@@ -1318,7 +1324,7 @@ export function ProjectRunsTable({
                   <TableCell
                     colSpan={
                       evaluateLayout
-                        ? 12 + (runPicks.enabled ? 1 : 0)
+                        ? (showCommit ? 12 : 11) + (runPicks.enabled ? 1 : 0)
                         : (historyMetricsEnabled ? 9 : 7) +
                           (showGitContext ? 3 : 0)
                     }
@@ -1349,6 +1355,7 @@ export function ProjectRunsTable({
                         showSuite
                         showActions={showActions}
                         pickable={runPicks.enabled}
+                        showCommit={showCommit}
                       />
                     );
                   }
@@ -1364,6 +1371,7 @@ export function ProjectRunsTable({
                       showSuite
                       showActions={showActions}
                       pickable={runPicks.enabled}
+                      showCommit={showCommit}
                       pick={runPicks.pickFor(representative)}
                       onDelete={
                         isLocalEvalRunId(representative._id)

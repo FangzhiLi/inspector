@@ -101,4 +101,17 @@ describe("ProjectRunsTable — compare two local runs", () => {
     expect(screen.queryByRole("checkbox")).toBeNull();
     expect(screen.queryByRole("button", { name: "Compare selected" })).toBeNull();
   });
+
+  it("leaves out the Commit column when every listed run is local", () => {
+    render(
+      <ProjectRunsTable
+        evaluateLayout
+        historyMetricsEnabled
+        projectId="local_evals"
+        onSelectRun={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole("columnheader", { name: "Platform" })).toBeTruthy();
+    expect(screen.queryByRole("columnheader", { name: "Commit" })).toBeNull();
+  });
 });
