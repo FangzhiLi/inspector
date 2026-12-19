@@ -1225,6 +1225,12 @@ describe("SidebarContextSwitcher", () => {
       expect(screen.queryByText("Change name")).not.toBeInTheDocument();
     });
 
+    it("a long name still gets a two-letter avatar", () => {
+      saveGuestDisplayName("Isabella Alexandra Montgomery");
+      renderGuest();
+      expect(screen.getByText("IM")).toBeInTheDocument();
+    });
+
     it("a signed-in user keeps the organization even with a stored guest name", () => {
       saveGuestDisplayName("Isa Hu");
       render(

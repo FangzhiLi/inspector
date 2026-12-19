@@ -80,4 +80,12 @@ describe("guest display name", () => {
     act(() => store.saveGuestDisplayName("Isa Hu"));
     expect(result.current.name).toBe("Isa Hu");
   });
+
+  it("initials take the first and last word, at most two letters", async () => {
+    const store = await loadStore();
+    expect(store.guestInitials("Isa Hu")).toBe("IH");
+    expect(store.guestInitials("Isabella Alexandra Montgomery")).toBe("IM");
+    expect(store.guestInitials("isa")).toBe("I");
+    expect(store.guestInitials("😀 Bob")).toBe("😀B");
+  });
 });

@@ -87,6 +87,17 @@ function getSnapshot(): GuestDisplayNameState {
   return snapshot;
 }
 
+/**
+ * One or two letters for the avatar: the first and last word's first
+ * character. `Array.from` keeps an emoji whole instead of half a surrogate pair.
+ */
+export function guestInitials(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  const first = Array.from(words[0] ?? "")[0] ?? "";
+  const last = Array.from(words.slice(1).at(-1) ?? "")[0] ?? "";
+  return (first + last).toUpperCase();
+}
+
 export function useGuestDisplayName(): GuestDisplayNameState {
   return useSyncExternalStore(subscribe, getSnapshot);
 }

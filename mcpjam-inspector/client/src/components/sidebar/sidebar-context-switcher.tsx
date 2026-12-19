@@ -46,6 +46,7 @@ import { CreateOrganizationDialog } from "@/components/organization/CreateOrgani
 import { CreateProjectDialog } from "@/components/project/CreateProjectDialog";
 import { captureAppSignInReturnPath } from "@/lib/app-signin-return-path";
 import {
+  guestInitials,
   startEditingGuestDisplayName,
   useGuestDisplayName,
 } from "@/lib/guest-display-name";
@@ -257,7 +258,7 @@ export function SidebarContextSwitcher({
       {guestName ? (
         <Avatar className="size-8 rounded-lg">
           <AvatarFallback className="rounded-lg bg-muted text-muted-foreground text-sm font-medium">
-            {getInitials(guestName)}
+            {guestInitials(guestName)}
           </AvatarFallback>
         </Avatar>
       ) : (
