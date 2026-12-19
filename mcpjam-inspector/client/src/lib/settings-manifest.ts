@@ -1,4 +1,5 @@
 import { matchAppRoute } from "./app-routes";
+import { isDemoNav } from "./demo-nav";
 import {
   buildProjectPath,
   isAppRelativeTarget,
@@ -253,7 +254,8 @@ export function visibleSettings(context: SettingsContext) {
   return SETTINGS_DESTINATIONS.filter(
     (d) =>
       (d.group !== "Organization" || !!context.organizationId) &&
-      (d.group !== "Project" || !!context.projectId) &&
+      // The demo has no projects to configure, so Settings drops the group.
+      (d.group !== "Project" || (!!context.projectId && !isDemoNav())) &&
       (d.visible?.(context) ?? true),
   );
 }

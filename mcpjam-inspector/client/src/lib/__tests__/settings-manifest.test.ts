@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   resolveSettingsDestination,
   searchSettings,
@@ -203,5 +203,28 @@ describe("settings destinations", () => {
         "/p/projectbbbbbbbbb/home",
       ),
     ).toBe("/p/projectbbbbbbbbb/home");
+  });
+
+  describe("demo build", () => {
+    afterEach(() => {
+      vi.unstubAllEnvs();
+    });
+
+    it("leaves out every Project setting", () => {
+      expect(
+        searchSettings("", context).some(
+          (r) => r.destination.group === "Project",
+        ),
+      ).toBe(false);
+    });
+
+    it("keeps Project settings when the demo nav is off", () => {
+      vi.stubEnv("VITE_MCPJAM_DEMO_NAV", "false");
+      expect(
+        searchSettings("", context).some(
+          (r) => r.destination.group === "Project",
+        ),
+      ).toBe(true);
+    });
   });
 });

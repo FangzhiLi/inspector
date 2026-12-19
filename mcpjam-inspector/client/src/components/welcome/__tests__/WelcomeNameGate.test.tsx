@@ -69,39 +69,21 @@ describe("WelcomeNameGate", () => {
     expect(container.innerHTML).toBe("");
   });
 
+  it("comes back after the guest signs out", async () => {
+    localStorage.setItem("mcpjam-guest-display-name-v1", "Isa Hu");
+    const { gate, store } = await load();
+    render(<gate.WelcomeNameGate />);
+    expect(screen.queryByLabelText("Your name")).toBeNull();
+    act(() => store.clearGuestDisplayName());
+    expect(screen.getByLabelText("Your name")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
+  });
+
   it("stays hidden for a guest who already gave a name", async () => {
     localStorage.setItem("mcpjam-guest-display-name-v1", "Isa Hu");
     const { gate } = await load();
     const { container } = render(<gate.WelcomeNameGate />);
     expect(container.innerHTML).toBe("");
-  });
-
-  it("Change name prefills the current name, and Cancel keeps it", async () => {
-    localStorage.setItem("mcpjam-guest-display-name-v1", "Isa Hu");
-    const { gate, store } = await load();
-    render(<gate.WelcomeNameGate />);
-    act(() => store.startEditingGuestDisplayName());
-    const input = screen.getByLabelText("Your name") as HTMLInputElement;
-    expect(input.value).toBe("Isa Hu");
-    fireEvent.change(input, { target: { value: "Someone else" } });
-    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
-    expect(
-      screen.queryByRole("heading", { name: "Welcome to MCPJam" }),
-    ).toBeNull();
-    expect(store.readGuestDisplayName()).toBe("Isa Hu");
-  });
-
-  it("Escape cancels a name change", async () => {
-    localStorage.setItem("mcpjam-guest-display-name-v1", "Isa Hu");
-    const { gate, store } = await load();
-    render(<gate.WelcomeNameGate />);
-    act(() => store.startEditingGuestDisplayName());
-    fireEvent.keyDown(screen.getByLabelText("Your name"), {
-      key: "Escape",
-    });
-    expect(
-      screen.queryByRole("heading", { name: "Welcome to MCPJam" }),
-    ).toBeNull();
   });
 
   it("keeps focus inside the welcome page", async () => {
@@ -119,21 +101,7 @@ describe("WelcomeNameGate", () => {
     expect(document.activeElement).toBe(input);
   });
 
-  it("Escape cancels a name change wherever focus is in the page", async () => {
-    localStorage.setItem("mcpjam-guest-display-name-v1", "Isa Hu");
-    const { gate, store } = await load();
-    render(<gate.WelcomeNameGate />);
-    act(() => store.startEditingGuestDisplayName());
-    const cancel = screen.getByRole("button", { name: "Cancel" });
-    act(() => cancel.focus());
-    fireEvent.keyDown(cancel, { key: "Escape" });
-    expect(
-      screen.queryByRole("heading", { name: "Welcome to MCPJam" }),
-    ).toBeNull();
-    expect(store.readGuestDisplayName()).toBe("Isa Hu");
-  });
-
-  it("Escape does not dismiss the first visit", async () => {
+  it("Escape does not dismiss the welcome page", async () => {
     const { gate } = await load();
     render(<gate.WelcomeNameGate />);
     fireEvent.keyDown(screen.getByLabelText("Your name"), {

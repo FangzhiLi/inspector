@@ -11,7 +11,6 @@ import { Input } from "@mcpjam/design-system/input";
 import { Label } from "@mcpjam/design-system/label";
 import {
   saveGuestDisplayName,
-  stopEditingGuestDisplayName,
   useGuestDisplayName,
 } from "@/lib/guest-display-name";
 
@@ -20,18 +19,13 @@ const MAX_NAME_LENGTH = 60;
 /**
  * A full-page welcome that asks a signed-out visitor what to call them.
  *
- * Shown once, until a name is saved, and again only when "Change name" asks
- * for it. A WorkOS user never sees it, and nor does anyone while sign-in is
+ * Shown until a name is saved, and again after the guest signs out. A WorkOS
+ * user never sees it, and nor does anyone while sign-in is
  * still resolving, so a signed-in reload does not flash it.
  */
 export function WelcomeNameGate() {
-  const { name } = useGuestDisplayName();
   const open = useWelcomeNameGateOpen();
-  if (!open) {
-    return null;
-  }
-
-  return <WelcomeNameForm initialName={name ?? ""} canCancel={!!name} />;
+  return open ? <WelcomeNameForm /> : null;
 }
 
 /**
@@ -40,19 +34,13 @@ export function WelcomeNameGate() {
  */
 export function useWelcomeNameGateOpen(): boolean {
   const { user, isLoading } = useAuth();
-  const { name, isEditing } = useGuestDisplayName();
-  return !user && !isLoading && (!name || isEditing);
+  const { name } = useGuestDisplayName();
+  return !user && !isLoading && !name;
 }
 
-function WelcomeNameForm({
-  initialName,
-  canCancel,
-}: {
-  initialName: string;
-  canCancel: boolean;
-}) {
+function WelcomeNameForm() {
   const inputId = useId();
-  const [draft, setDraft] = useState(initialName);
+  const [draft, setDraft] = useState("");
   const canContinue = draft.trim().length > 0;
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -61,19 +49,12 @@ function WelcomeNameForm({
   };
 
   // A Radix modal, so focus stays on the card and the app behind it is inert.
-  // Escape closes it only when there is a name to go back to.
+  // It closes only by saving a name: Escape does nothing.
   return (
-    <Dialog
-      open
-      onOpenChange={(open) => {
-        if (!open && canCancel) stopEditingGuestDisplayName();
-      }}
-    >
+    <Dialog open>
       <DialogContent
         showCloseButton={false}
-        onEscapeKeyDown={(event) => {
-          if (!canCancel) event.preventDefault();
-        }}
+        onEscapeKeyDown={(event) => event.preventDefault()}
         className="gap-0 overflow-visible rounded-2xl px-8 pt-14 pb-8 sm:max-w-md"
       >
         {/* The app icon sits on the card's top edge, half above it. */}
@@ -111,16 +92,6 @@ function WelcomeNameForm({
           >
             Continue
           </Button>
-          {canCancel ? (
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={stopEditingGuestDisplayName}
-              className="mt-1 h-10 w-full text-muted-foreground"
-            >
-              Cancel
-            </Button>
-          ) : null}
         </form>
       </DialogContent>
     </Dialog>

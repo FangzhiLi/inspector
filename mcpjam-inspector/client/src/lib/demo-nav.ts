@@ -3,7 +3,8 @@
  *
  * On by default; `VITE_MCPJAM_DEMO_NAV=false` shows the full sidebar. It is a
  * build-time variable because this fork can't change MCPJam's PostHog flags.
- * It hides sidebar items and nothing else: hidden pages still open by URL.
+ * It hides sidebar items and Settings' Project section; hidden pages still
+ * open by URL.
  */
 const DEMO_NAV_URLS: readonly string[] = [
   "/servers",
@@ -12,11 +13,16 @@ const DEMO_NAV_URLS: readonly string[] = [
   "/swarms",
 ];
 
+/** True unless the build sets `VITE_MCPJAM_DEMO_NAV=false`. */
+export function isDemoNav(): boolean {
+  return import.meta.env.VITE_MCPJAM_DEMO_NAV !== "false";
+}
+
 /** Drops every sidebar item outside the demo, unless the flag is `false`. */
 export function limitToDemoNav<Section extends { items: { url: string }[] }>(
   sections: Section[],
 ): Section[] {
-  if (import.meta.env.VITE_MCPJAM_DEMO_NAV === "false") return sections;
+  if (!isDemoNav()) return sections;
   return sections
     .map((section) => ({
       ...section,

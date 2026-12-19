@@ -47,17 +47,13 @@ describe("guest display name", () => {
     expect(result.current.name).toBe("Isa Hu");
   });
 
-  it("tracks editing until a name is saved or editing stops", async () => {
+  it("signing out clears the name", async () => {
     const store = await loadStore();
     const { result } = renderHook(() => store.useGuestDisplayName());
-    act(() => store.startEditingGuestDisplayName());
-    expect(result.current.isEditing).toBe(true);
     act(() => store.saveGuestDisplayName("Isa Hu"));
-    expect(result.current.isEditing).toBe(false);
-    act(() => store.startEditingGuestDisplayName());
-    act(() => store.stopEditingGuestDisplayName());
-    expect(result.current.isEditing).toBe(false);
-    expect(result.current.name).toBe("Isa Hu");
+    act(() => store.clearGuestDisplayName());
+    expect(result.current.name).toBeNull();
+    expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
   });
 
   it("picks up a name another tab stored", async () => {

@@ -1,5 +1,4 @@
 import {
-  act,
   fireEvent,
   render,
   screen,
@@ -164,8 +163,6 @@ import { SidebarContextSwitcher } from "../sidebar-context-switcher";
 import {
   readGuestDisplayName,
   saveGuestDisplayName,
-  stopEditingGuestDisplayName,
-  useGuestDisplayName,
 } from "@/lib/guest-display-name";
 
 const orgs = [
@@ -231,7 +228,6 @@ describe("SidebarContextSwitcher", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
-    act(() => stopEditingGuestDisplayName());
     mockUseConvexAuth.mockReturnValue({
       isAuthenticated: true,
       isLoading: false,
@@ -1194,7 +1190,7 @@ describe("SidebarContextSwitcher", () => {
       );
     }
 
-    it("the trigger shows the name and its initials, with the project beneath", () => {
+    it("the trigger shows the name and its initials, without the project", () => {
       saveGuestDisplayName("Isa Hu");
       renderGuest();
       const trigger = screen.getByRole("button", {
@@ -1202,27 +1198,22 @@ describe("SidebarContextSwitcher", () => {
       });
       expect(within(trigger).getByText("Isa Hu")).toBeInTheDocument();
       expect(within(trigger).getByText("IH")).toBeInTheDocument();
-      expect(within(trigger).getByText("Inspector")).toBeInTheDocument();
+      expect(within(trigger).queryByText("Inspector")).not.toBeInTheDocument();
       expect(
         within(trigger).queryByText("No organization"),
       ).not.toBeInTheDocument();
     });
 
-    it("the menu offers Change name in place of Sign in, and it reopens the welcome page", () => {
+    it("the menu holds only Sign out, which clears the name", () => {
       saveGuestDisplayName("Isa Hu");
-      let editing = false;
-      function EditingProbe() {
-        editing = useGuestDisplayName().isEditing;
-        return null;
-      }
-      render(<EditingProbe />);
       renderGuest();
       openMainDropdown();
       expect(screen.queryByTestId("org-sign-in-button")).not.toBeInTheDocument();
-      fireEvent.click(screen.getByRole("button", { name: "Change name" }));
-      expect(editing).toBe(true);
-      expect(readGuestDisplayName()).toBe("Isa Hu");
-      expect(screen.queryByText("Change name")).not.toBeInTheDocument();
+      expect(screen.queryByText("Inspector")).not.toBeInTheDocument();
+      expect(screen.queryByText("Create project")).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
+      expect(readGuestDisplayName()).toBeNull();
+      expect(screen.queryByText("Sign out")).not.toBeInTheDocument();
     });
 
     it("a long name still gets a two-letter avatar", () => {
