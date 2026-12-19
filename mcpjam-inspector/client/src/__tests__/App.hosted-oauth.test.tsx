@@ -5188,6 +5188,34 @@ describe("App hosted OAuth callback handling", () => {
     expect(sonnerToast.custom).toHaveBeenCalledTimes(1);
   });
 
+  it("asks a nameless guest's name before first-run onboarding opens", async () => {
+    clearHostedOAuthPendingState();
+    clearScenarioSession();
+    mockUnseenOnboardingState();
+    localStorage.removeItem("mcpjam-guest-display-name-v1");
+    window.history.replaceState({}, "", "/");
+    mockHandleOAuthCallback.mockReset();
+    mockConvexAuthState.isAuthenticated = true;
+    mockWorkOsAuthState.user = null;
+    mockHostedShellGateState.value = "ready";
+    mockFreshGuestUser();
+
+    render(<App />);
+
+    const nameInput = await screen.findByPlaceholderText("Your name");
+    expect(
+      screen.queryByRole("button", { name: "Get started" }),
+    ).not.toBeInTheDocument();
+
+    fireEvent.change(nameInput, { target: { value: "Isa Hu" } });
+    fireEvent.submit(nameInput.closest("form")!);
+
+    expect(
+      await screen.findByRole("button", { name: "Get started" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByPlaceholderText("Your name")).not.toBeInTheDocument();
+  });
+
   it("dismisses first-run onboarding when a guest skips it", async () => {
     clearHostedOAuthPendingState();
     clearScenarioSession();

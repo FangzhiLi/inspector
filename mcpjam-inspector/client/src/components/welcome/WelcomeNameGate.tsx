@@ -19,14 +19,23 @@ const MAX_NAME_LENGTH = 60;
  * still resolving, so a signed-in reload does not flash it.
  */
 export function WelcomeNameGate() {
-  const { user, isLoading } = useAuth();
-  const { name, isEditing } = useGuestDisplayName();
-
-  if (user || isLoading || (name && !isEditing)) {
+  const { name } = useGuestDisplayName();
+  const open = useWelcomeNameGateOpen();
+  if (!open) {
     return null;
   }
 
   return <WelcomeNameForm initialName={name ?? ""} canCancel={!!name} />;
+}
+
+/**
+ * Whether the welcome page is up. Other full-page dialogs (first-run
+ * onboarding) wait on it: a modal opened over it would block its input.
+ */
+export function useWelcomeNameGateOpen(): boolean {
+  const { user, isLoading } = useAuth();
+  const { name, isEditing } = useGuestDisplayName();
+  return !user && !isLoading && (!name || isEditing);
 }
 
 function WelcomeNameForm({

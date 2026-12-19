@@ -154,7 +154,10 @@ import {
   useSidebar,
 } from "./components/ui/sidebar";
 import { SidebarAutoCollapse } from "./components/sidebar/sidebar-auto-collapse";
-import { WelcomeNameGate } from "./components/welcome/WelcomeNameGate";
+import {
+  WelcomeNameGate,
+  useWelcomeNameGateOpen,
+} from "./components/welcome/WelcomeNameGate";
 import { AgentSidePanelMount } from "./components/mcpjam-agent/AgentSidePanelMount";
 import { AppChromePanel } from "@/components/app-chrome-panel";
 import {
@@ -6118,6 +6121,8 @@ export default function App() {
     !isLoginInitiationRoute &&
     !isAccessRequestRoute &&
     !hasHostTemplateVerifyParam;
+  // First-run onboarding waits for the welcome page to take a guest's name.
+  const welcomeNameGateOpen = useWelcomeNameGateOpen();
   const shouldShowFirstRunOverlay =
     shouldKeepFirstRunOverlayOpen ||
     (shouldRouteToFirstRunOnboarding &&
@@ -6726,7 +6731,6 @@ export default function App() {
           (Playground, Evaluate, OAuth Debugger, Swarms) collapse the sidebar
           to its icon rail; navigating back out of them expands it again. */}
         <SidebarAutoCollapse activeTab={activeTab} />
-        <WelcomeNameGate />
         <AppChromeSidebar
           hidden={playgroundOnboarding || settingsShellActive}
           onNavigate={handleNavigate}
@@ -7054,8 +7058,9 @@ export default function App() {
                   </FeedbackReporterProvider>
                 )}
               </HostedShellGate>
+              <WelcomeNameGate />
               <FirstRunOnboardingOverlay
-                open={shouldShowFirstRunOverlay}
+                open={shouldShowFirstRunOverlay && !welcomeNameGateOpen}
                 skipWelcome={skipFirstRunWelcome}
                 connectionState={firstRunConnectionState}
                 recoveryServerDraft={firstRunRecoveryServerDraft}
