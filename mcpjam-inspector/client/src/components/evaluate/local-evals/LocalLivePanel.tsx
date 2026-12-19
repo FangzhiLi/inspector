@@ -1,0 +1,214 @@
+/**
+ * The Suite page's live view of a local launch: a lane per client with each
+ * case's iterations as cells, and the picked lane's log. Folds into one line
+ * when the launch finishes.
+ */
+import { useState } from "react";
+import { toast } from "sonner";
+import { Button } from "@mcpjam/design-system/button";
+import { cn } from "@mcpjam/design-system/cn";
+import { useTick } from "@/hooks/use-tick";
+import { stopLocalEvalRun, type LocalEvalRunSummary } from "./local-evals-api";
+import { LANE_GRID, LocalLiveLane, formatClock } from "./LocalLiveLane";
+import {
+  buildLiveLanes,
+  type LiveLane,
+  type LiveLogLine,
+} from "./local-live-model";
+import { harnessDisplayName } from "./suite-local-harness-prefs";
+import { useLiveLocalRuns } from "./use-live-local-runs";
+
+const TONE: Record<LiveLogLine["tone"], string> = {
+  info: "text-muted-foreground",
+  pass: "text-success",
+  fail: "text-destructive",
+  running: "text-primary",
+};
+
+const timeOf = (at: number | null) =>
+  at === null ? "—" : new Date(at).toLocaleTimeString([], { hour12: false });
+
+function LaneLog({
+  lane,
+  onOpenRun,
+  onStop,
+}: {
+  lane: LiveLane;
+  onOpenRun: (runId: string) => void;
+  onStop: (runIds: string[]) => void;
+}) {
+  const name = harnessDisplayName(lane.harnessId);
+  return (
+    <aside className="flex min-w-0 flex-[1_1_20rem] flex-col border-t border-border lg:border-t-0 lg:border-l">
+      <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
+        <h3 className="text-sm font-semibold">{name}</h3>
+        <span
+          data-slot="section-label"
+          className="text-xs uppercase text-muted-foreground"
+        >
+          Log
+        </span>
+      </div>
+      <ol
+        aria-label={`${name} log`}
+        className="flex max-h-72 min-h-40 flex-1 flex-col gap-1.5 overflow-y-auto px-4 py-3 font-mono text-xs leading-relaxed"
+      >
+        {lane.log.map((line, i) => (
+          <li key={i} className="grid grid-cols-[4.5rem_1fr] gap-2">
+            <span className="text-muted-foreground">{timeOf(line.at)}</span>
+            <span className={TONE[line.tone]}>{line.text}</span>
+          </li>
+        ))}
+      </ol>
+      <div className="border-t border-border p-3">
+        {lane.status === "running" ? (
+          <Button
+            variant="outline"
+            size="sm"
+            className="w-full text-destructive"
+            onClick={() => onStop([lane.runId])}
+          >
+            Stop {name}
+          </Button>
+        ) : (
+          <Button
+            size="sm"
+            className="w-full"
+            onClick={() => onOpenRun(lane.runId)}
+          >
+            Open report
+          </Button>
+        )}
+      </div>
+    </aside>
+  );
+}
+
+export function LocalLivePanel({
+  summaries,
+  onOpenRun,
+  onStopped,
+}: {
+  summaries: readonly LocalEvalRunSummary[];
+  onOpenRun: (runId: string) => void;
+  /** After a stop request, so the run list reloads. */
+  onStopped: () => void;
+}) {
+  const { runs, dismiss } = useLiveLocalRuns(summaries);
+  const running = runs.filter((run) => run.status === "running");
+  // The elapsed clocks tick while something runs.
+  useTick(1000, running.length > 0);
+  const now = Date.now();
+  const lanes = runs.flatMap((run) => buildLiveLanes(run, now));
+  const [picked, setPicked] = useState<string | null>(null);
+  if (lanes.length === 0) return null;
+
+  const done = lanes.reduce((n, lane) => n + lane.done, 0);
+  const total = lanes.reduce((n, lane) => n + lane.total, 0);
+  const passed = lanes.reduce((n, lane) => n + lane.passed, 0);
+  const elapsed = Math.max(...lanes.map((lane) => lane.elapsedMs));
+
+  if (running.length === 0) {
+    return (
+      <section className="flex items-center gap-3 rounded-lg border border-border bg-card px-4 py-2.5 text-sm">
+        <span className="font-medium">
+          Run finished · {passed} of {total} passed
+        </span>
+        <span className="text-muted-foreground">{formatClock(elapsed)}</span>
+        <span className="flex-1" />
+        <Button variant="ghost" size="sm" onClick={dismiss}>
+          Dismiss
+        </Button>
+      </section>
+    );
+  }
+
+  const keyOf = (lane: LiveLane) => `${lane.runId}:${lane.harnessId}`;
+  const selected =
+    lanes.find((lane) => keyOf(lane) === picked) ??
+    lanes.find((lane) => lane.status === "running") ??
+    lanes[0];
+  const stop = async (runIds: string[]) => {
+    try {
+      await Promise.all(runIds.map((id) => stopLocalEvalRun(id)));
+    } catch (error) {
+      toast.error(
+        `Couldn't stop the run: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+    onStopped();
+  };
+  const caseCount = lanes[0].cases.length;
+  const iterations = runs[0].trials;
+
+  return (
+    <section
+      aria-labelledby="local-live-heading"
+      className="overflow-hidden rounded-lg border border-border bg-card"
+    >
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-border bg-muted/50 px-4 py-2.5">
+        <h2
+          id="local-live-heading"
+          data-slot="section-label"
+          className="text-xs font-semibold uppercase tracking-wide text-foreground"
+        >
+          Live · started{" "}
+          {new Date(runs[0].createdAt).toLocaleTimeString([], {
+            hour: "numeric",
+            minute: "2-digit",
+          })}
+        </h2>
+        <span className="text-sm text-muted-foreground">
+          {lanes.length} {lanes.length === 1 ? "client" : "clients"} ·{" "}
+          {caseCount} {caseCount === 1 ? "case" : "cases"} × {iterations}{" "}
+          {iterations === 1 ? "iteration" : "iterations"}
+        </span>
+        <span className="flex-1" />
+        <span className="font-mono text-xs">
+          {done} / {total} done · {formatClock(elapsed)}
+        </span>
+        <Button
+          variant="outline"
+          size="sm"
+          className="text-destructive"
+          onClick={() => void stop(running.map((run) => run.id))}
+        >
+          Stop all
+        </Button>
+      </div>
+      <div className="flex flex-wrap">
+        <div className="min-w-0 flex-[999_1_40rem] overflow-x-auto">
+          <div className="min-w-[48rem]">
+            <div
+              data-slot="table-head"
+              className={cn(
+                LANE_GRID,
+                "border-b border-border py-2 text-xs font-medium uppercase text-muted-foreground",
+              )}
+            >
+              <span>Client</span>
+              <span>Cases × iterations</span>
+              <span>Now</span>
+              <span>Result</span>
+              <span>Tokens</span>
+              <span>Time</span>
+            </div>
+            {lanes.map((lane) => (
+              <LocalLiveLane
+                key={keyOf(lane)}
+                lane={lane}
+                selected={lane === selected}
+                onSelect={() => setPicked(keyOf(lane))}
+              />
+            ))}
+          </div>
+        </div>
+        <LaneLog
+          lane={selected}
+          onOpenRun={onOpenRun}
+          onStop={(ids) => void stop(ids)}
+        />
+      </div>
+    </section>
+  );
+}
