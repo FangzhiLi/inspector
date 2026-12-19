@@ -600,6 +600,8 @@ export function SuiteDetailOverview({
     runHistoryStatus === "CanLoadMore" ||
     runHistoryStatus === "LoadingMore";
   const hasRuns = runs.length > 0 || localRuns.length > 0;
+  // The live panel stands in for the Runs section while a launch runs.
+  const launchRunning = tableLocalRuns.length < projectedLocalRuns.length;
   // Waiting drafts are not cases: until one is added the suite is still empty,
   // and the way out of empty is the same three choices either way.
 
@@ -777,7 +779,8 @@ export function SuiteDetailOverview({
   // Today's page has no tabs: both sections show, as before.
   const tab = resultsPageEnabled ? view : null;
   const emptyTab =
-    (tab === "runs" && !showRunHistory) || (tab === "test-cases" && !hasCases);
+    (tab === "runs" && !showRunHistory && !launchRunning) ||
+    (tab === "test-cases" && !hasCases);
   // Adding the first cases ends on Test cases: Generate and Import finish on
   // this page, and Back from Describe's editor returns to this address.
   const fromEmpty = (start?: () => void) =>
@@ -1181,7 +1184,7 @@ export function SuiteDetailOverview({
           fillRemaining
         />
       ) : tab === "runs" ? (
-        showRunHistory ? null : (
+        showRunHistory || launchRunning ? null : (
           <SuiteNoRunsEmpty
             caseCount={cases.length}
             runBlockedReason={runBlockedReason}
