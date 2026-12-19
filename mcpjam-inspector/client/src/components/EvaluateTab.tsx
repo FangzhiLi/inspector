@@ -130,10 +130,7 @@ import {
 import { agentRunIterations } from "./evaluate/suite-run-iterations";
 import { EvaluateTour } from "./evaluate/tour/evaluate-tour";
 import { useEvaluateTour } from "./evaluate/tour/use-evaluate-tour";
-import {
-  markSuiteCreatedFromTour,
-  projectHasNoRuns,
-} from "./evaluate/tour/tour-attribution";
+import { markSuiteCreatedFromTour } from "./evaluate/tour/tour-attribution";
 
 /** Cap the agent snapshot's suite list — state overview, not a data dump. */
 const AGENT_SNAPSHOT_MAX_SUITES = 30;
@@ -749,7 +746,6 @@ function EvaluateTabContent({
   // pick, so Add case and Set up run go straight to creating one instead of
   // opening the picker on an empty list. A tap while suites load waits.
   const hasNoSuites = !isOverviewLoading && visibleSuites.length === 0;
-  const hasNoRuns = projectHasNoRuns(isOverviewLoading, visibleSuites);
   // Auto-opens once on an empty landing, and only past the sign-in and
   // project gates, where the overlay can actually render.
   const evaluateTour = useEvaluateTour({
@@ -1856,11 +1852,6 @@ function EvaluateTabContent({
             landingView={landingView}
             onLandingViewChange={setLandingView}
             onEvaluateClick={handleNavigateToEvalList}
-            onStartTour={
-              route.type === "list" && hasNoRuns
-                ? () => evaluateTour.open("replay")
-                : undefined
-            }
             isDetail={Boolean(hasDetailRoute || linkedServerId)}
             parentCrumb={
               route.type === "test-edit" && route.fromEvalServer

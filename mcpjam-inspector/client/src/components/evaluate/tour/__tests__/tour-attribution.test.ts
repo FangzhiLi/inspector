@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   isAwaitingFirstRunAfterTour,
   markSuiteCreatedFromTour,
-  projectHasNoRuns,
   takeFirstRunAfterTour,
 } from "../tour-attribution";
 
@@ -22,14 +21,5 @@ describe("tour attribution", () => {
     expect(isAwaitingFirstRunAfterTour("suite-c")).toBe(true);
     expect(takeFirstRunAfterTour("suite-c")).toBe(true);
     expect(isAwaitingFirstRunAfterTour("suite-c")).toBe(false);
-  });
-
-  it("offers the tour replay only once suites load and none has a run", () => {
-    expect(projectHasNoRuns(true, [])).toBe(false);
-    expect(projectHasNoRuns(false, [])).toBe(true);
-    expect(projectHasNoRuns(false, [{ latestRun: null }])).toBe(true);
-    expect(
-      projectHasNoRuns(false, [{ latestRun: null }, { latestRun: {} }]),
-    ).toBe(false);
   });
 });
