@@ -7916,12 +7916,12 @@ export function PlaygroundMain({
                     <TooltipTrigger asChild>
                       <Button
                         variant="ghost"
-                        size="sm"
-                        className="h-7 gap-1.5 px-2 text-muted-foreground hover:text-foreground"
+                        size="icon"
+                        aria-label="Clear chat"
+                        className="size-7 text-muted-foreground hover:text-foreground"
                         onClick={() => setShowClearConfirm(true)}
                       >
                         <RotateCcw className="h-3.5 w-3.5" />
-                        Clear chat
                       </Button>
                     </TooltipTrigger>
                     <TooltipContent

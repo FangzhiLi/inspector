@@ -2547,7 +2547,10 @@ describe("PlaygroundMain — multi-host render path", () => {
     expect(screen.queryByRole("button", { name: "Clear chat" })).toBeNull();
     view.items.push({ kind: "user", key: "1", text: "Check package.json", at: 1_000 });
     rerender(<PlaygroundMain {...defaultProps} />);
-    expect(screen.getByRole("button", { name: "Clear chat" })).toBeVisible();
+    const clear = screen.getByRole("button", { name: "Clear chat" });
+    expect(clear).toBeVisible();
+    // An icon in the header; its name shows in the tooltip on hover.
+    expect(clear).toHaveTextContent(/^$/);
     fireEvent.keyDown(window, { key: "K", metaKey: true, shiftKey: true });
     const dialog = screen.getByRole("alertdialog");
     fireEvent.click(within(dialog).getByRole("button", { name: "Clear chat" }));
