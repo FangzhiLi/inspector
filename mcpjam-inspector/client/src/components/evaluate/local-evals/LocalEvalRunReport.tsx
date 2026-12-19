@@ -1,42 +1,26 @@
 /**
  * Cross-harness comparison report for a local evaluation run:
- * - Per-harness scorecard cards (Accuracy + Pos/Neg + pass^k, p50 Latency,
- *   Avg Turns, MCP-only calls, Cost USD + tokens/cached, Permissions)
+ * - Per-harness scorecard cards (cases passed, trial accuracy + Pos/Neg,
+ *   p50 Latency, Avg Turns, MCP-only calls, Cost USD + tokens/cached,
+ *   Permissions)
  * - 1-click CSV & JSON export for reproducible tables
- * - Case x harness matrix with 6-stage failure attribution and
+ * - Case x harness matrix, one row per case across its trials, with 6-stage
+ *   failure attribution and
  *   `@mcpjam/evaluators` predicate results
  */
 import { useState } from "react";
 import { formatCompactNumber } from "@/components/evals/metric-strip-data";
-import { buildLocalRunReport, type ReportCell } from "./local-run-report";
-import { ChevronDown, ChevronRight, Download } from "lucide-react";
+import { buildLocalRunReport } from "./local-run-report";
+import { Download } from "lucide-react";
 import { Badge } from "@mcpjam/design-system/badge";
 import { Button } from "@mcpjam/design-system/button";
-import { HostChipLogo } from "@/components/hosts/host-chip";
-import { resolveHostLogo } from "@/lib/host-logo";
-import { harnessDisplayName, harnessLogoName } from "./suite-local-harness-prefs";
-import type {
-  LocalEvalCaseResult,
-  LocalEvalFailureStage,
-  LocalEvalRun,
-} from "./local-evals-api";
-
-const STAGE_LABELS: Record<LocalEvalFailureStage, string> = {
-  connection: "Connection",
-  discovery: "Discovery",
-  selection: "Selection",
-  tool_call: "Tool call",
-  response: "Response",
-  user_value: "User value",
-};
+import type { LocalEvalRun } from "./local-evals-api";
+import { casesPassed } from "./local-case-verdicts";
+import { CaseRow } from "./LocalCaseRow";
+import { formatCost, HarnessLabel } from "./local-report-parts";
 
 function pct(value: number): string {
   return `${Math.round(value * 100)}%`;
-}
-
-function formatCost(usd: number | null | undefined): string {
-  if (usd === null || usd === undefined) return "n/a";
-  return usd < 0.01 ? `$${usd.toFixed(4)}` : `$${usd.toFixed(3)}`;
 }
 
 function downloadFile(filename: string, content: string, mime: string): void {
@@ -98,158 +82,6 @@ function buildCsv(runs: LocalEvalRun[]): string {
   ].join("\n");
 }
 
-function ResultBadge({ result }: { result: LocalEvalCaseResult | undefined }) {
-  if (!result) return <Badge variant="outline">Not run</Badge>;
-  if (result.status === "queued" || result.status === "running") {
-    return <Badge variant="outline">{result.status}</Badge>;
-  }
-  if (result.status === "errored") {
-    return <Badge className="bg-destructive/15 text-foreground">errored</Badge>;
-  }
-  return result.passed ? (
-    <Badge className="bg-success/15 text-foreground">pass</Badge>
-  ) : (
-    <Badge className="bg-destructive/15 text-foreground">fail</Badge>
-  );
-}
-
-function HarnessLabel({
-  harnessId,
-  source,
-}: {
-  harnessId: string;
-  source?: string;
-}) {
-  const label = harnessDisplayName(harnessId);
-  const logoName = harnessLogoName(harnessId);
-  const logoSrc = logoName ? resolveHostLogo({ name: logoName }) : null;
-  return (
-    <span className="inline-flex items-center gap-1.5">
-      {logoSrc ? (
-        <HostChipLogo logoSrc={logoSrc} name={label} size="xs" />
-      ) : null}
-      <span>{label}</span>
-      {source && (
-        <span className="text-xs text-muted-foreground">· {source}</span>
-      )}
-    </span>
-  );
-}
-
-function CaseComparisonDetail({ cells }: { cells: readonly ReportCell[] }) {
-  return (
-    <div className="grid gap-3 border-t border-border bg-muted/30 p-4 md:grid-cols-2">
-      {cells.map(({ key, label, entry }) => {
-        if (!entry) return null;
-        const mcpCalls = entry.toolCalls.filter((c) => c.source !== "host_internal");
-        const internalCalls = entry.toolCalls.filter((c) => c.source === "host_internal");
-        return (
-          <div
-            key={key}
-            className="space-y-3 rounded-lg border border-border bg-card p-3 text-sm"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="font-medium">
-                <HarnessLabel harnessId={entry.harnessId} source={label} />
-                {entry.model ? (
-                  <span className="ml-1.5 font-mono text-[11px] font-normal text-muted-foreground">
-                    {entry.model}
-                  </span>
-                ) : null}
-              </div>
-              <div className="flex items-center gap-1.5">
-                {entry.earliestFailedStage ? (
-                  <Badge variant="outline" className="text-[11px]">
-                    Stage: {STAGE_LABELS[entry.earliestFailedStage]}
-                  </Badge>
-                ) : null}
-                <ResultBadge result={entry} />
-              </div>
-            </div>
-
-            {entry.reasons.length > 0 ? (
-              <ul className="list-disc space-y-0.5 pl-5 text-xs text-destructive">
-                {entry.reasons.map((reason) => (
-                  <li key={reason}>{reason}</li>
-                ))}
-              </ul>
-            ) : entry.status === "done" ? (
-              <p className="text-xs text-muted-foreground">
-                All predicates passed ({(entry.latencyMs / 1000).toFixed(1)}s · {entry.turns ?? 1}{" "}
-                turn{(entry.turns ?? 1) === 1 ? "" : "s"}
-                {entry.costUsd != null ? ` · ${formatCost(entry.costUsd)}` : ""}).
-              </p>
-            ) : null}
-
-            {entry.predicateResults && entry.predicateResults.length > 0 ? (
-              <div className="flex flex-wrap gap-1">
-                {entry.predicateResults.map((pred, idx) => (
-                  <span
-                    key={`${pred.type}-${idx}`}
-                    className={
-                      pred.passed
-                        ? "rounded bg-success/15 px-1.5 py-0.5 font-mono text-[10px] text-foreground"
-                        : "rounded bg-destructive/15 px-1.5 py-0.5 font-mono text-[10px] text-foreground"
-                    }
-                  >
-                    {pred.type}
-                  </span>
-                ))}
-              </div>
-            ) : null}
-
-            <div>
-              <div className="mb-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-                Response
-              </div>
-              <div className="max-h-36 overflow-y-auto whitespace-pre-wrap rounded border border-border bg-background p-2 text-xs">
-                {entry.assistantText || "(no reply)"}
-              </div>
-            </div>
-
-            <div>
-              <div className="mb-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-                MCP tool calls ({mcpCalls.length})
-                {internalCalls.length > 0 ? ` · ${internalCalls.length} host internal` : ""}
-              </div>
-              {entry.toolCalls.length === 0 ? (
-                <p className="text-xs text-muted-foreground">No tool calls recorded.</p>
-              ) : (
-                <ol className="space-y-1">
-                  {mcpCalls.map((call, index) => (
-                    <li
-                      key={`mcp-${call.name}-${index}`}
-                      className="break-all rounded border border-border bg-background p-1.5 font-mono text-[11px]"
-                    >
-                      <span className={call.ok ? "font-medium" : "font-medium text-destructive"}>
-                        {call.name}
-                      </span>{" "}
-                      <span className="text-muted-foreground">
-                        {(JSON.stringify(call.args) ?? "").slice(0, 140)}
-                      </span>
-                    </li>
-                  ))}
-                  {internalCalls.map((call, index) => (
-                    <li
-                      key={`host-${call.name}-${index}`}
-                      className="break-all rounded border border-border/60 bg-muted/30 p-1.5 font-mono text-[10px] text-muted-foreground"
-                    >
-                      <span className="mr-1 rounded border border-border px-1 py-0.25 text-[9px] uppercase">
-                        host
-                      </span>
-                      {call.name}
-                    </li>
-                  ))}
-                </ol>
-              )}
-            </div>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
 function RunProgress({ run, label }: { run: LocalEvalRun; label?: string }) {
   const finished = run.results.filter(
     (result) => result.status === "done" || result.status === "errored",
@@ -283,6 +115,7 @@ export function LocalEvalRunReport({
   const [openKey, setOpenKey] = useState<string | null>(null);
   const { sources, columns, rows } = buildLocalRunReport(run, comparison);
   const runs = sources.map((source) => source.run);
+  const maxTrials = Math.max(...runs.map((source) => source.trials));
   const filename = comparison ? `${run.id}-vs-${comparison.id}` : run.id;
 
   return (
@@ -356,6 +189,7 @@ export function LocalEvalRunReport({
             if (!summary) return null;
             const mcpPerCase = summary.mcpToolCallsPerCase ?? summary.toolCallsPerCase;
             const turnsPerCase = summary.turnsPerCase ?? 1;
+            const cases = casesPassed(run, summary.harnessId);
             const hasBothPolarities =
               (summary.positiveTotal ?? 0) > 0 && (summary.negativeTotal ?? 0) > 0;
             return (
@@ -372,19 +206,22 @@ export function LocalEvalRunReport({
                       </div>
                     ) : null}
                   </div>
-                  <div className="text-right">
-                    <div className="tabular-nums text-base font-semibold">
-                      {summary.total > 0 ? pct(summary.passRate) : "-"}
-                    </div>
-                    {summary.passAllTrialsRate != null ? (
-                      <div className="text-[10px] tabular-nums text-muted-foreground">
-                        pass^{run.trials}: {pct(summary.passAllTrialsRate)}
-                      </div>
+                  <div className="tabular-nums text-right text-base font-semibold">
+                    {cases.passed}/{cases.total} cases passed
+                    {cases.running > 0 ? (
+                      <span className="ml-1 text-xs font-normal text-muted-foreground">
+                        · {cases.running} running
+                      </span>
+                    ) : cases.total > cases.finished ? (
+                      <span className="ml-1 text-xs font-normal text-muted-foreground">
+                        · {cases.total - cases.finished} not run
+                      </span>
                     ) : null}
                   </div>
                 </div>
                 <div className="text-xs text-muted-foreground">
-                  {summary.passed}/{summary.total} passed
+                  {summary.passed}/{summary.total} trials
+                  {summary.total > 0 ? ` · ${pct(summary.passRate)}` : ""}
                   {hasBothPolarities
                     ? ` (pos ${pct(summary.positivePassRate ?? 0)} · neg ${pct(summary.negativePassRate ?? 0)})`
                     : ""}
@@ -433,13 +270,10 @@ export function LocalEvalRunReport({
               {rows.map((row) => {
                 const isOpen = openKey === row.key;
                 return (
-                  <CaseMatrixRow
+                  <CaseRow
                     key={row.key}
-                    title={row.caseTitle}
-                    prompt={row.prompt}
-                    polarity={row.polarity}
-                    trial={row.trial}
-                    cells={row.cells}
+                    row={row}
+                    trials={maxTrials}
                     open={isOpen}
                     onToggle={() => setOpenKey(isOpen ? null : row.key)}
                   />
@@ -450,76 +284,5 @@ export function LocalEvalRunReport({
         </div>
       </section>
     </div>
-  );
-}
-
-function CaseMatrixRow({
-  title,
-  prompt,
-  polarity,
-  trial,
-  cells,
-  open,
-  onToggle,
-}: {
-  title: string;
-  prompt: string;
-  polarity: "positive" | "negative";
-  trial: number;
-  cells: readonly ReportCell[];
-  open: boolean;
-  onToggle: () => void;
-}) {
-  return (
-    <>
-      <tr
-        className="cursor-pointer border-b border-border hover:bg-muted/40"
-        onClick={onToggle}
-      >
-        <td className="p-2 text-muted-foreground">
-          {open ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}
-        </td>
-        <td className="p-2">
-          <div className="flex items-center gap-1.5 font-medium">
-            <span>{title}</span>
-            {polarity === "negative" ? (
-              <Badge variant="outline" className="text-[10px]">
-                negative
-              </Badge>
-            ) : null}
-            {trial > 1 ? (
-              <span className="text-xs font-normal text-muted-foreground">
-                trial {trial}
-              </span>
-            ) : null}
-          </div>
-          <div className="line-clamp-1 text-xs text-muted-foreground">{prompt}</div>
-        </td>
-        {cells.map(({ key, entry }) => {
-          const mcpCount = entry
-            ? entry.toolCalls.filter((c) => c.source !== "host_internal").length
-            : 0;
-          return (
-            <td key={key} className="p-2">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <ResultBadge result={entry} />
-                {entry && entry.status === "done" ? (
-                  <span className="text-xs tabular-nums text-muted-foreground">
-                    {mcpCount} MCP · {(entry.latencyMs / 1000).toFixed(1)}s
-                  </span>
-                ) : null}
-              </div>
-            </td>
-          );
-        })}
-      </tr>
-      {open ? (
-        <tr>
-          <td colSpan={cells.length + 2} className="p-0">
-            <CaseComparisonDetail cells={cells} />
-          </td>
-        </tr>
-      ) : null}
-    </>
   );
 }

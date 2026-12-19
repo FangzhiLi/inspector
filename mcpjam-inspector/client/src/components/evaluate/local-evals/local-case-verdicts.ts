@@ -28,12 +28,16 @@ const isFinished = (entry: LocalEvalCaseResult) =>
 
 /**
  * A case passes only when every finished trial passed, the rule the server
- * uses for pass^k. A stopped run is judged on the trials it finished.
+ * uses for pass^k. `settled` means the run is no longer running: a stopped
+ * run leaves the trials it never started queued, and they are left out.
  */
 export function summarizeCaseTrials(
   entries: readonly LocalEvalCaseResult[],
+  { settled = false }: { settled?: boolean } = {},
 ): CaseTrials {
-  const trials = [...entries].sort((a, b) => a.trial - b.trial);
+  const trials = entries
+    .filter((entry) => !settled || isFinished(entry))
+    .sort((a, b) => a.trial - b.trial);
   const done = trials.filter(isFinished);
   const passed = done.filter(
     (entry) => entry.status === "done" && entry.passed,
@@ -64,7 +68,7 @@ export function caseKey(
 export function casesPassed(
   run: LocalEvalRun,
   harnessId: AgentCliId,
-): { passed: number; finished: number; total: number } {
+): { passed: number; finished: number; running: number; total: number } {
   const byCase = new Map<string, LocalEvalCaseResult[]>();
   for (const entry of run.results) {
     if (entry.harnessId !== harnessId) continue;
@@ -72,13 +76,16 @@ export function casesPassed(
     byCase.set(key, [...(byCase.get(key) ?? []), entry]);
   }
   const verdicts = [...byCase.values()].map(
-    (entries) => summarizeCaseTrials(entries).verdict,
+    (entries) =>
+      summarizeCaseTrials(entries, { settled: run.status !== "running" })
+        .verdict,
   );
   return {
     passed: verdicts.filter((verdict) => verdict === "pass").length,
     finished: verdicts.filter(
       (verdict) => verdict !== "pending" && verdict !== "not_run",
     ).length,
+    running: verdicts.filter((verdict) => verdict === "pending").length,
     total: verdicts.length,
   };
 }

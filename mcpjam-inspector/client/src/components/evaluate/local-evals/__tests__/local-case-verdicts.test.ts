@@ -69,6 +69,18 @@ describe("summarizeCaseTrials", () => {
     expect(result).toMatchObject({ verdict: "pass", finished: 2 });
   });
 
+  it("ignores trials a stopped run never started", () => {
+    const queued = { status: "queued" as const, passed: false };
+    const result = summarizeCaseTrials([trial(1), trial(2), trial(3, queued)], {
+      settled: true,
+    });
+    expect(result).toMatchObject({ verdict: "pass", passed: 2, finished: 2 });
+    expect(result.trials.map((entry) => entry.trial)).toEqual([1, 2]);
+    expect(
+      summarizeCaseTrials([trial(1, queued)], { settled: true }).verdict,
+    ).toBe("not_run");
+  });
+
   it("uses passed as recorded for a negative case", () => {
     expect(
       summarizeCaseTrials([trial(1, { polarity: "negative" })]).verdict,
@@ -118,12 +130,33 @@ describe("casesPassed", () => {
     expect(casesPassed(run, "codex")).toEqual({
       passed: 1,
       finished: 2,
+      running: 0,
       total: 2,
     });
     expect(casesPassed(run, "claude-code")).toEqual({
       passed: 0,
       finished: 1,
+      running: 0,
       total: 1,
+    });
+  });
+
+  it("judges a stopped run on the trials it finished", () => {
+    const stopped: LocalEvalRun = {
+      ...run,
+      status: "stopped",
+      results: [
+        trial(1),
+        trial(2),
+        trial(3, { status: "queued", passed: false }),
+        trial(1, { ...caseB, status: "queued", passed: false }),
+      ],
+    };
+    expect(casesPassed(stopped, "codex")).toEqual({
+      passed: 1,
+      finished: 1,
+      running: 0,
+      total: 2,
     });
   });
 

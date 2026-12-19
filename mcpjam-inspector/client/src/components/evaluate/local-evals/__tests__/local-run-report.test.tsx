@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { LocalEvalCaseResult, LocalEvalRun } from "../local-evals-api";
 import { LocalEvalRunReport } from "../LocalEvalRunReport";
@@ -63,13 +63,13 @@ describe("local run reports", () => {
     const { columns, rows } = buildLocalRunReport(current, comparison);
     expect(new Set(columns.map((column) => column.key)).size).toBe(2);
     expect(rows).toHaveLength(1);
-    expect(rows[0].cells.map((cell) => cell.entry?.passed)).toEqual([
-      true,
-      false,
+    expect(rows[0].cells.map((cell) => cell.result.verdict)).toEqual([
+      "pass",
+      "fail",
     ]);
   });
 
-  it("keeps edited prompts separate and aligns trials with the correct run", () => {
+  it("keeps edited prompts separate", () => {
     const { rows } = buildLocalRunReport(current, {
       ...comparison,
       trials: 2,
@@ -78,16 +78,28 @@ describe("local run reports", () => {
         { ...result, trial: 2, prompt: "What is 3 + 4?" },
       ],
     });
-    expect(
-      rows.map((row) => row.cells.map((cell) => cell.entry?.trial)),
-    ).toEqual([
-      [1, undefined],
-      [undefined, 1],
-      [undefined, 2],
-    ]);
+    expect(rows).toHaveLength(2);
+    expect(rows[0].cells[1].result.verdict).toBe("not_run");
+    expect(rows[1].cells[1].result.trials.map((entry) => entry.trial)).toEqual(
+      [1, 2],
+    );
   });
 
-  it("shows each run's policy, trial count and small token counts", () => {
+  it("groups every trial of a case into one row", () => {
+    const { rows } = buildLocalRunReport({
+      ...current,
+      trials: 3,
+      results: [
+        { ...result, trial: 1 },
+        { ...result, trial: 2, passed: false },
+        { ...result, trial: 3 },
+      ],
+    });
+    expect(rows).toHaveLength(1);
+    expect(rows[0].cells[0].result.verdict).toBe("flaky");
+  });
+
+  it("shows each run's policy, cases passed and small token counts", () => {
     render(
       <LocalEvalRunReport
         run={current}
@@ -104,7 +116,124 @@ describe("local run reports", () => {
     expect(row.getByText("fail")).toBeVisible();
     expect(screen.getByText(/policy: approve/)).toBeVisible();
     expect(screen.getByText(/policy: deny/)).toBeVisible();
-    expect(screen.getByText("pass^2: 0%")).toBeVisible();
+    expect(screen.getByText("1/1 cases passed")).toBeVisible();
+    expect(screen.getByText("0/1 cases passed")).toBeVisible();
     expect(screen.getAllByText(/130 tokens\/case · 40 cached/)).toHaveLength(2);
+  });
+
+  it("shows one row per case with flaky and the trial count", () => {
+    render(
+      <LocalEvalRunReport
+        run={{
+          ...current,
+          trials: 3,
+          results: [
+            { ...result, trial: 1 },
+            { ...result, trial: 2, passed: false, reasons: ["Wrong sum"] },
+            { ...result, trial: 3 },
+          ],
+        }}
+        onStop={vi.fn()}
+      />,
+    );
+    const rows = screen.getAllByRole("row", { name: /Addition/ });
+    expect(rows).toHaveLength(1);
+    expect(within(rows[0]).getByText("flaky")).toBeVisible();
+    expect(within(rows[0]).getByText("2/3 trials")).toBeVisible();
+    expect(screen.queryByText("trial 2")).toBeNull();
+  });
+
+  it("opens the first failing trial", () => {
+    render(
+      <LocalEvalRunReport
+        run={{
+          ...current,
+          trials: 3,
+          results: [
+            { ...result, trial: 1 },
+            { ...result, trial: 2, passed: false, reasons: ["Wrong sum"] },
+            { ...result, trial: 3 },
+          ],
+        }}
+        onStop={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByRole("row", { name: /Addition/ }));
+    expect(screen.getByRole("button", { name: "Trial 2" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(screen.getByText("Wrong sum")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Trial 1" }));
+    expect(screen.queryByText("Wrong sum")).toBeNull();
+  });
+
+  it("keeps the per-call summary for a single trial", () => {
+    render(<LocalEvalRunReport run={current} onStop={vi.fn()} />);
+    const row = screen.getByRole("row", { name: /Addition/ });
+    expect(within(row).getByText("0 MCP · 0.3s")).toBeVisible();
+    fireEvent.click(row);
+    expect(screen.queryByRole("button", { name: "Trial 1" })).toBeNull();
+  });
+
+  it("counts only finished cases on the card", () => {
+    render(
+      <LocalEvalRunReport
+        run={{
+          ...current,
+          status: "running",
+          results: [
+            result,
+            {
+              ...result,
+              id: "subtraction-codex-t1",
+              caseId: "subtraction",
+              caseTitle: "Subtraction",
+              prompt: "What is 5 - 3?",
+              status: "running",
+              passed: false,
+            },
+          ],
+        }}
+        onStop={vi.fn()}
+      />,
+    );
+    expect(screen.getByText("1/2 cases passed")).toBeVisible();
+    expect(screen.getByText("· 1 running")).toBeVisible();
+    const row = screen.getByRole("row", { name: /Subtraction/ });
+    expect(within(row).getByText("running")).toBeVisible();
+  });
+
+  it("judges a stopped run on the trials it finished", () => {
+    render(
+      <LocalEvalRunReport
+        run={{
+          ...current,
+          status: "stopped",
+          trials: 3,
+          results: [
+            { ...result, trial: 1 },
+            { ...result, trial: 2 },
+            { ...result, trial: 3, status: "queued", passed: false },
+            {
+              ...result,
+              id: "subtraction-codex-t1",
+              caseId: "subtraction",
+              caseTitle: "Subtraction",
+              prompt: "What is 5 - 3?",
+              status: "queued",
+              passed: false,
+            },
+          ],
+        }}
+        onStop={vi.fn()}
+      />,
+    );
+    const row = screen.getByRole("row", { name: /Addition/ });
+    expect(within(row).getByText("pass")).toBeVisible();
+    expect(within(row).getByText("2/2 trials")).toBeVisible();
+    expect(screen.getByText("1/2 cases passed")).toBeVisible();
+    expect(screen.getByText("· 1 not run")).toBeVisible();
+    expect(screen.queryByText("running")).toBeNull();
   });
 });

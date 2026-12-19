@@ -1,18 +1,28 @@
+import type { AgentCliId } from "@/shared/agent-session-protocol";
 import type { LocalEvalCaseResult, LocalEvalRun } from "./local-evals-api";
+import {
+  caseKey,
+  summarizeCaseTrials,
+  type CaseTrials,
+} from "./local-case-verdicts";
 
 export type ReportCell = {
   key: string;
   label?: string;
-  entry?: LocalEvalCaseResult;
+  harnessId: AgentCliId;
+  result: CaseTrials;
 };
 
-type ReportRow = {
+export type ReportRow = {
   key: string;
   caseTitle: string;
   prompt: string;
   polarity: "positive" | "negative";
-  trial: number;
-  entries: Map<string, LocalEvalCaseResult>;
+  cells: ReportCell[];
+};
+
+type RowEntries = Omit<ReportRow, "cells"> & {
+  entries: Map<string, LocalEvalCaseResult[]>;
 };
 
 export function buildLocalRunReport(
@@ -37,30 +47,37 @@ export function buildLocalRunReport(
       summary: run.summaries.find((item) => item.harnessId === harnessId),
     })),
   );
-  const rows = new Map<string, ReportRow>();
+  const rows = new Map<string, RowEntries>();
   for (const { run } of sources) {
     for (const entry of run.results) {
-      const { caseId, caseTitle, trial, prompt, polarity = "positive" } = entry;
+      const { caseTitle, prompt, polarity = "positive" } = entry;
       // A saved case can be edited between runs. Keep different inputs visible.
-      const key = JSON.stringify([caseId, trial, prompt, polarity]);
+      const key = caseKey(entry);
       let row = rows.get(key);
       if (!row) {
-        row = { key, caseTitle, prompt, polarity, trial, entries: new Map() };
+        row = { key, caseTitle, prompt, polarity, entries: new Map() };
         rows.set(key, row);
       }
-      row.entries.set(`${run.id}:${entry.harnessId}`, entry);
+      const column = `${run.id}:${entry.harnessId}`;
+      row.entries.set(column, [...(row.entries.get(column) ?? []), entry]);
     }
   }
   return {
     sources,
     columns,
-    rows: Array.from(rows.values(), ({ entries, ...row }) => ({
-      ...row,
-      cells: columns.map(({ key, label }) => ({
-        key,
-        label,
-        entry: entries.get(key),
-      })),
-    })),
+    rows: Array.from(
+      rows.values(),
+      ({ entries, ...row }): ReportRow => ({
+        ...row,
+        cells: columns.map(({ key, label, harnessId, run }) => ({
+          key,
+          label,
+          harnessId,
+          result: summarizeCaseTrials(entries.get(key) ?? [], {
+            settled: run.status !== "running",
+          }),
+        })),
+      }),
+    ),
   };
 }
