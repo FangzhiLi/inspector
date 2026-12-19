@@ -171,7 +171,7 @@ describe("LocalLivePanel", () => {
     expect(props.onOpenRun).toHaveBeenCalledWith("leval_2");
   });
 
-  it("folds into one line when the launch finishes, until dismissed", async () => {
+  it("keeps the lanes with their results once the launch finishes, until dismissed", async () => {
     const running = codexRunning();
     const finished = {
       ...running,
@@ -197,14 +197,16 @@ describe("LocalLivePanel", () => {
         summaries={[summaryOf(finished), summaryOf(claudeDone())]}
       />,
     );
+    expect(await screen.findByText(/^3 of 4 passed/)).toBeInTheDocument();
     expect(
-      await screen.findByText("Run finished · 3 of 4 passed"),
+      screen.getByRole("heading", { name: /^Finished · started/ }),
     ).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /^Codex/ })).toBeNull();
+    expect(screen.getByRole("button", { name: /^Codex/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Stop all" })).toBeNull();
     await userEvent
       .setup()
       .click(screen.getByRole("button", { name: "Dismiss" }));
-    expect(screen.queryByText(/Run finished/)).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Codex/ })).toBeNull();
   });
 
   it("shows nothing when no run is going", () => {

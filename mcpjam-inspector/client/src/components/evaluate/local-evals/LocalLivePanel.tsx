@@ -1,7 +1,7 @@
 /**
  * The Suite page's live view of a local launch: a lane per client with each
- * case's iterations as cells, and the picked lane's log. Folds into one line
- * when the launch finishes.
+ * case's iterations as cells, and the picked lane's log. Stays, with the
+ * results, after the launch finishes until dismissed.
  */
 import { useState } from "react";
 import { toast } from "sonner";
@@ -113,20 +113,7 @@ export function LocalLivePanel({
   const passed = lanes.reduce((n, lane) => n + lane.passed, 0);
   const elapsed = Math.max(...lanes.map((lane) => lane.elapsedMs));
 
-  if (running.length === 0) {
-    return (
-      <section className="flex items-center gap-3 rounded-lg border border-border bg-card px-4 py-2.5 text-sm">
-        <span className="font-medium">
-          Run finished · {passed} of {total} passed
-        </span>
-        <span className="text-muted-foreground">{formatClock(elapsed)}</span>
-        <span className="flex-1" />
-        <Button variant="ghost" size="sm" onClick={dismiss}>
-          Dismiss
-        </Button>
-      </section>
-    );
-  }
+  const finished = running.length === 0;
 
   const keyOf = (lane: LiveLane) => `${lane.runId}:${lane.harnessId}`;
   const selected =
@@ -157,7 +144,7 @@ export function LocalLivePanel({
           data-slot="section-label"
           className="text-xs font-semibold uppercase tracking-wide text-foreground"
         >
-          Live · started{" "}
+          {finished ? "Finished" : "Live"} · started{" "}
           {new Date(runs[0].createdAt).toLocaleTimeString([], {
             hour: "numeric",
             minute: "2-digit",
@@ -170,16 +157,25 @@ export function LocalLivePanel({
         </span>
         <span className="flex-1" />
         <span className="font-mono text-xs">
-          {done} / {total} done · {formatClock(elapsed)}
+          {finished
+            ? `${passed} of ${total} passed`
+            : `${done} / ${total} done`}{" "}
+          · {formatClock(elapsed)}
         </span>
-        <Button
-          variant="outline"
-          size="sm"
-          className="text-destructive"
-          onClick={() => void stop(running.map((run) => run.id))}
-        >
-          Stop all
-        </Button>
+        {finished ? (
+          <Button variant="outline" size="sm" onClick={dismiss}>
+            Dismiss
+          </Button>
+        ) : (
+          <Button
+            variant="outline"
+            size="sm"
+            className="text-destructive"
+            onClick={() => void stop(running.map((run) => run.id))}
+          >
+            Stop all
+          </Button>
+        )}
       </div>
       <div className="flex flex-wrap">
         <div className="min-w-0 flex-[999_1_40rem] overflow-x-auto">
