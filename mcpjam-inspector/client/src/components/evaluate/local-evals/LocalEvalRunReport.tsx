@@ -17,6 +17,8 @@ import { Button } from "@mcpjam/design-system/button";
 import type { LocalEvalRun } from "./local-evals-api";
 import { casesPassed } from "./local-case-verdicts";
 import { CaseRow } from "./LocalCaseRow";
+import { LocalCompareSummary } from "./LocalCompareSummary";
+import { compareGroupOf, type CompareGroup } from "./local-compare-model";
 import { formatCost, HarnessLabel } from "./local-report-parts";
 
 function pct(value: number): string {
@@ -114,6 +116,21 @@ export function LocalEvalRunReport({
 }) {
   const [openKey, setOpenKey] = useState<string | null>(null);
   const { sources, columns, rows } = buildLocalRunReport(run, comparison);
+  // The chosen group belongs to one comparison; a new one starts at all cases.
+  const [groupPick, setGroupPick] = useState<{
+    comparisonId?: string;
+    group: CompareGroup;
+  }>({ group: "all" });
+  const group =
+    comparison && groupPick.comparisonId === comparison.id
+      ? groupPick.group
+      : "all";
+  const shownRows =
+    comparison && group !== "all"
+      ? rows.filter(
+          (row) => compareGroupOf(row, run.id, comparison.id) === group,
+        )
+      : rows;
   const runs = sources.map((source) => source.run);
   const maxTrials = Math.max(...runs.map((source) => source.trials));
   const filename = comparison ? `${run.id}-vs-${comparison.id}` : run.id;
@@ -251,6 +268,18 @@ export function LocalEvalRunReport({
         </div>
       </section>
 
+      {comparison ? (
+        <LocalCompareSummary
+          a={run}
+          b={comparison}
+          rows={rows}
+          group={group}
+          onGroupChange={(next) =>
+            setGroupPick({ comparisonId: comparison.id, group: next })
+          }
+        />
+      ) : null}
+
       <section className="space-y-2">
         <h3 className="text-sm font-semibold">Case results</h3>
         <div className="overflow-x-auto rounded-lg border border-border">
@@ -267,7 +296,7 @@ export function LocalEvalRunReport({
               </tr>
             </thead>
             <tbody>
-              {rows.map((row) => {
+              {shownRows.map((row) => {
                 const isOpen = openKey === row.key;
                 return (
                   <CaseRow

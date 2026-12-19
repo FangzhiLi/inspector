@@ -69,7 +69,14 @@ export function HarnessLabel({
   );
 }
 
-export function CaseComparisonDetail({ cells }: { cells: readonly TrialCell[] }) {
+export function CaseComparisonDetail({
+  cells,
+  markStep,
+}: {
+  cells: readonly TrialCell[];
+  /** An MCP call index to mark as where the trials first differ. */
+  markStep?: number | null;
+}) {
   return (
     <div className="grid gap-3 border-t border-border bg-muted/30 p-4 md:grid-cols-2">
       {cells.map(({ key, label, entry }) => {
@@ -152,11 +159,20 @@ export function CaseComparisonDetail({ cells }: { cells: readonly TrialCell[] })
                   {mcpCalls.map((call, index) => (
                     <li
                       key={`mcp-${call.name}-${index}`}
-                      className="break-all rounded border border-border bg-background p-1.5 font-mono text-[11px]"
+                      className={
+                        index === markStep
+                          ? "break-all rounded border border-warning bg-background p-1.5 font-mono text-[11px]"
+                          : "break-all rounded border border-border bg-background p-1.5 font-mono text-[11px]"
+                      }
                     >
                       <span className={call.ok ? "font-medium" : "font-medium text-destructive"}>
                         {call.name}
                       </span>{" "}
+                      {index === markStep ? (
+                        <Badge variant="outline" className="mr-1 font-sans text-[10px]">
+                          first difference
+                        </Badge>
+                      ) : null}
                       <span className="text-muted-foreground">
                         {(JSON.stringify(call.args) ?? "").slice(0, 140)}
                       </span>

@@ -7,6 +7,7 @@ import { ChevronDown, ChevronRight } from "lucide-react";
 import { Badge } from "@mcpjam/design-system/badge";
 import { Button } from "@mcpjam/design-system/button";
 import type { CaseVerdict } from "./local-case-verdicts";
+import { firstDifferentStep } from "./local-compare-model";
 import type { ReportRow } from "./local-run-report";
 import { CaseComparisonDetail } from "./local-report-parts";
 
@@ -66,18 +67,22 @@ function TrialPicker({
 
 function OpenCase({ row, trials }: { row: ReportRow; trials: number }) {
   const [trial, setTrial] = useState(() => firstFailingTrial(row));
+  const cells = row.cells.map(({ key, label, result }) => ({
+    key,
+    label,
+    entry: result.trials.find((entry) => entry.trial === trial),
+  }));
+  const entries = cells.flatMap(({ entry }) => (entry ? [entry] : []));
+  const markStep =
+    entries.length === 2
+      ? firstDifferentStep(entries[0].toolCalls, entries[1].toolCalls)
+      : null;
   return (
     <>
       {trials > 1 ? (
         <TrialPicker trials={trials} selected={trial} onSelect={setTrial} />
       ) : null}
-      <CaseComparisonDetail
-        cells={row.cells.map(({ key, label, result }) => ({
-          key,
-          label,
-          entry: result.trials.find((entry) => entry.trial === trial),
-        }))}
-      />
+      <CaseComparisonDetail cells={cells} markStep={markStep} />
     </>
   );
 }

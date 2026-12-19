@@ -236,4 +236,73 @@ describe("local run reports", () => {
     expect(screen.getByText("· 1 not run")).toBeVisible();
     expect(screen.queryByText("running")).toBeNull();
   });
+
+  it("shows compare metrics and groups", () => {
+    render(
+      <LocalEvalRunReport run={current} comparison={comparison} onStop={vi.fn()} />,
+    );
+    const card = screen.getByRole("group", { name: "Cases passed" });
+    expect(within(card).getByText("1/1")).toBeVisible();
+    expect(within(card).getByText("vs 0/1")).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Only A passes · 1" }),
+    ).toBeVisible();
+  });
+
+  it("filters cases by group", () => {
+    const subtraction = {
+      ...result,
+      id: "subtraction-codex-t1",
+      caseId: "subtraction",
+      caseTitle: "Subtraction",
+      prompt: "What is 5 - 3?",
+    };
+    render(
+      <LocalEvalRunReport
+        run={{ ...current, results: [result, subtraction] }}
+        comparison={{
+          ...comparison,
+          results: [{ ...result, passed: false }, subtraction],
+        }}
+        onStop={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole("row", { name: /Subtraction/ })).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Only A passes · 1" }));
+    expect(screen.queryByRole("row", { name: /Subtraction/ })).toBeNull();
+    expect(screen.getByRole("row", { name: /Addition/ })).toBeVisible();
+  });
+
+  it("marks the first different tool call", () => {
+    const call = (name: string) => ({
+      name,
+      args: {},
+      ok: true,
+      ms: 1,
+      resultPreview: "",
+      source: "mcp" as const,
+    });
+    render(
+      <LocalEvalRunReport
+        run={{
+          ...current,
+          results: [{ ...result, toolCalls: [call("search"), call("update")] }],
+        }}
+        comparison={{
+          ...comparison,
+          results: [
+            { ...result, passed: false, toolCalls: [call("search"), call("create")] },
+          ],
+        }}
+        onStop={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByRole("row", { name: /Addition/ }));
+    expect(screen.getAllByText("first difference")).toHaveLength(2);
+  });
+
+  it("shows no groups for a single run", () => {
+    render(<LocalEvalRunReport run={current} onStop={vi.fn()} />);
+    expect(screen.queryByRole("button", { name: /All cases/ })).toBeNull();
+  });
 });
