@@ -5,7 +5,7 @@
  * negative user a passed one) are flagged. Clicking a theme or ribbon lists
  * its sessions with the user's own words behind each sentiment label.
  */
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { Info } from "lucide-react";
 import { Button } from "@mcpjam/design-system/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@mcpjam/design-system/tooltip";
@@ -77,29 +77,33 @@ export function G2OSessionFlow({ run }: { run: G2ORun }) {
       .catch((e: unknown) => setStartError(errorText(e)));
   };
 
+  const analyzeButton = (
+    <Button size="sm" variant={report ? "outline" : "default"} disabled={running || run.status === "running"} onClick={analyze}>
+      {running ? "Analyzing…" : report ? "Re-analyze" : "Analyze with TNT-LLM"}
+    </Button>
+  );
+
   return (
     <div className="space-y-8">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        {report ? null : (
+      {report ? null : (
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-xs text-muted-foreground">
             Not analyzed yet. TNT-LLM summarizes each session, grows a taxonomy per column over minibatches, then labels every session.
           </p>
-        )}
-        <Button size="sm" variant={report ? "outline" : "default"} className="ml-auto" disabled={running || run.status === "running"} onClick={analyze}>
-          {running ? "Analyzing…" : report ? "Re-analyze" : "Analyze with TNT-LLM"}
-        </Button>
-      </div>
+          {analyzeButton}
+        </div>
+      )}
       {status.state === "running" ? <Progress status={status} /> : null}
       {failure ? (
         <div className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm">Analysis failed: {failure}</div>
       ) : null}
-      {report ? <FlowBody key={`${run.id}:${report.createdAt}`} run={run} report={report} /> : null}
+      {report ? <FlowBody key={`${run.id}:${report.createdAt}`} run={run} report={report} action={analyzeButton} /> : null}
     </div>
   );
 }
 
-/** Keyed by report, so a new analysis clears the selection. */
-function FlowBody({ run, report }: { run: G2ORun; report: G2OFlowReport }) {
+/** Keyed by report, so a new analysis clears the selection. `action` sits beside the first heading. */
+function FlowBody({ run, report, action }: { run: G2ORun; report: G2OFlowReport; action: ReactNode }) {
   const [selection, setSelection] = useState<FlowSelection | null>(null);
   const sankey = useMemo<InsightsSankey<G2OFlowAxis>>(
     () => ({ ...report.sankey, stages: AXES.map((id) => ({ id, label: TITLES[id] })) }),
@@ -109,7 +113,10 @@ function FlowBody({ run, report }: { run: G2ORun; report: G2OFlowReport }) {
   return (
     <>
       <section className="space-y-3">
-        <h3 className="text-sm font-semibold">Persona sentiment</h3>
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-sm font-semibold">Persona sentiment</h3>
+          {action}
+        </div>
         <G2OPersonaSentiment personas={report.personas} />
       </section>
       <section className="space-y-3">
