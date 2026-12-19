@@ -6,9 +6,12 @@ import type {
   LocalEvalToolCall,
 } from "../local-evals-api";
 import {
+  alignSteps,
   compareGroupOf,
   compareMetrics,
   firstDifferentStep,
+  formatArgs,
+  pairCells,
 } from "../local-compare-model";
 import { buildLocalRunReport } from "../local-run-report";
 
@@ -133,10 +136,135 @@ describe("compareMetrics", () => {
       [summary({ tokensPerCase: 800, latencyP50Ms: 9500, mcpToolCallsPerCase: 4 })],
     );
     expect(compareMetrics(a, b)).toEqual([
-      { label: "Cases passed", a: "1/2", b: "0/2" },
-      { label: "Tokens per case", a: "11.2k", b: "800" },
-      { label: "Median latency", a: "15.0s", b: "9.5s" },
-      { label: "MCP calls per case", a: "2.0", b: "4.0" },
+      { label: "Cases passed", a: "1/2", b: "0/2", delta: "A +50 pts", winner: "a" },
+      {
+        label: "Tokens per case",
+        a: "11.2k",
+        b: "800",
+        delta: "B uses 93% fewer",
+        winner: "b",
+      },
+      {
+        label: "Median latency",
+        a: "15.0s",
+        b: "9.5s",
+        delta: "B 5.5s faster",
+        winner: "b",
+      },
+      {
+        label: "MCP calls per case",
+        a: "2.0",
+        b: "4.0",
+        delta: "A 2.0 fewer",
+        winner: "a",
+      },
+    ]);
+  });
+
+  it("calls equal metrics a tie", () => {
+    const a = run("leval_a", [result("add", true)]);
+    const b = run("leval_b", [result("add", true)]);
+    expect(compareMetrics(a, b).map((metric) => metric.delta)).toEqual([
+      "Tied",
+      "Same",
+      "Same",
+      "Same",
+    ]);
+  });
+
+  it("gives no usage delta when a run finished no trial", () => {
+    const a = run("leval_a", [result("add", true)]);
+    const b = run("leval_b", [{ ...result("add", false), status: "errored" }], [
+      summary({ tokensPerCase: 0, latencyP50Ms: 0, mcpToolCallsPerCase: 0 }),
+    ]);
+    expect(compareMetrics(a, b).map((metric) => metric.delta)).toEqual([
+      "A +100 pts",
+      null,
+      null,
+      null,
+    ]);
+  });
+});
+
+describe("formatArgs", () => {
+  it("lists values as key=value", () => {
+    expect(formatArgs({ q: "duplicate", limit: 5 })).toBe("q=duplicate limit=5");
+  });
+
+  it("shortens long values", () => {
+    expect(formatArgs({ elements: "x".repeat(200) })).toHaveLength(80);
+  });
+
+  it("is empty without arguments", () => {
+    expect(formatArgs(undefined)).toBe("");
+  });
+});
+
+describe("alignSteps", () => {
+  const call = (name: string, args: unknown = {}): LocalEvalToolCall => ({
+    name,
+    args,
+    ok: true,
+    ms: 1,
+    resultPreview: "",
+    source: "mcp",
+  });
+
+  it("pairs MCP calls by step and marks the first difference", () => {
+    const aligned = alignSteps(
+      [call("search", { q: "dup" }), call("get_issue", { id: "PAY-27" })],
+      [
+        { ...call("read_file"), source: "host_internal" },
+        call("search", { q: "dup" }),
+        call("list_issues"),
+        call("update_issue"),
+      ],
+    );
+    expect(aligned.firstDifference).toBe(1);
+    expect(
+      aligned.steps.map((step) => [step.a?.name, step.b?.name, step.differs]),
+    ).toEqual([
+      ["search", "search", false],
+      ["get_issue", "list_issues", true],
+      [undefined, "update_issue", true],
+    ]);
+    expect(aligned.steps[1].a?.args).toBe("id=PAY-27");
+  });
+});
+
+describe("pairCells", () => {
+  it("pairs one client against another", () => {
+    const a = run("leval_a", [result("add", true)]);
+    const b = run(
+      "leval_b",
+      [result("add", false, "claude-code")],
+      [summary({ harnessId: "claude-code" })],
+    );
+    const [row] = buildLocalRunReport(a, b).rows;
+    expect(
+      pairCells(row, a.id, b.id).map(([left, right]) => [left.key, right.key]),
+    ).toEqual([["leval_a:codex", "leval_b:claude-code"]]);
+  });
+
+  it("pairs several clients by client", () => {
+    const clients: LocalEvalRun["harnesses"] = ["codex", "claude-code"];
+    const both = (id: string): LocalEvalRun => ({
+      ...run(
+        id,
+        [result("add", true), result("add", false, "claude-code")],
+        [summary(), summary({ harnessId: "claude-code" })],
+      ),
+      harnesses: clients,
+    });
+    const [row] = buildLocalRunReport(both("leval_a"), both("leval_b")).rows;
+    expect(
+      pairCells(row, "leval_a", "leval_b").map(([left, right]) => [
+        left.key,
+        right.key,
+      ]),
+    ).toEqual([
+      ["leval_a:codex", "leval_b:codex"],
+      ["leval_a:claude-code", "leval_b:claude-code"],
     ]);
   });
 });
