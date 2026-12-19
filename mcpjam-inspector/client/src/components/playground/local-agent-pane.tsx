@@ -757,36 +757,36 @@ function ConnectedLocalAgentPane({
         )}
       </div>
       <ComparePaneFooter
-        start={
-          <LocalAgentSettings
-            key={sessionId}
-            agent={agent}
-            store={store}
-            snapshot={snapshot}
-            entry={entry}
-            sessionId={sessionId}
-            mcpServers={mcpServers}
-            startChoices={startChoices}
-            onStartChoiceChange={setStartChoice}
-            onSessionStarted={setSessionId}
-            onSelectSession={setSessionId}
-            open={settingsOpen}
-            onOpenChange={setSettingsOpen}
-          />
-        }
         end={
-          traceEnvelope && viewMode === "timeline" ? (
-            <TraceReplayButton
-              label={agent.label}
-              logoSrc={logoSrc}
-              model={activeModelLabel ?? agent.modelName}
-              trace={traceEnvelope}
-              viewerProps={{
-                onRevealNavigateToChat: revealInChat,
-                timelinePromptLayout: "requests",
-              }}
+          <>
+            {traceEnvelope && viewMode === "timeline" ? (
+              <TraceReplayButton
+                label={agent.label}
+                logoSrc={logoSrc}
+                model={activeModelLabel ?? agent.modelName}
+                trace={traceEnvelope}
+                viewerProps={{
+                  onRevealNavigateToChat: revealInChat,
+                  timelinePromptLayout: "requests",
+                }}
+              />
+            ) : null}
+            <LocalAgentSettings
+              key={sessionId}
+              agent={agent}
+              store={store}
+              snapshot={snapshot}
+              entry={entry}
+              sessionId={sessionId}
+              mcpServers={mcpServers}
+              startChoices={startChoices}
+              onStartChoiceChange={setStartChoice}
+              onSessionStarted={setSessionId}
+              onSelectSession={setSessionId}
+              open={settingsOpen}
+              onOpenChange={setSettingsOpen}
             />
-          ) : null
+          </>
         }
       />
     </ComparePaneFrame>

@@ -369,9 +369,10 @@ describe("LocalAgentPane", () => {
       } },
     }));
 
-    // Chat and Raw keep the settings in the footer; Replay waits for the Trace tab.
+    // Chat and Raw keep the settings in the footer, at the right; Replay waits for the Trace tab.
     const footerOf = () => screen.getByTestId("compare-pane-footer");
-    expect(within(footerOf()).getByRole("button", { name: "Pane settings for Copilot" })).toBeInTheDocument();
+    const footerEndOf = () => footerOf().children[1] as HTMLElement;
+    expect(within(footerEndOf()).getByRole("button", { name: "Pane settings for Copilot" })).toBeInTheDocument();
     expect(within(footerOf()).queryByRole("button", { name: "Replay" })).toBeNull();
 
     // Switch to Raw tab
@@ -387,11 +388,12 @@ describe("LocalAgentPane", () => {
     const overview = await screen.findByTestId("trace-overview");
     expect(within(overview).getByRole("region", { name: "List files" })).toBeInTheDocument();
     expect(screen.queryByTestId("trace-row")).toBeNull();
-    // The bar along the pane's bottom edge: settings at the left, Replay at the right.
-    const footer = screen.getByTestId("compare-pane-footer");
-    const [footerStart, footerEnd] = Array.from(footer.children) as HTMLElement[];
-    expect(within(footerStart).getByRole("button", { name: "Pane settings for Copilot" })).toBeInTheDocument();
-    fireEvent.click(within(footerEnd).getByRole("button", { name: "Replay" }));
+    // The bar along the pane's bottom edge: Replay, then settings, both at the right.
+    const footerEnd = footerEndOf();
+    const [replayButton, settingsButton] = within(footerEnd).getAllByRole("button");
+    expect(replayButton).toHaveAccessibleName("Replay");
+    expect(settingsButton).toHaveAccessibleName("Pane settings for Copilot");
+    fireEvent.click(replayButton);
     const replay = await screen.findByRole("dialog");
     const [replayRow] = await within(replay).findAllByTestId("trace-row");
     fireEvent.click(replayRow);

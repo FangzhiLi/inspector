@@ -77,7 +77,7 @@ export function ComparePaneHeader({
   );
 }
 
-/** The bar along a pane's bottom edge: settings at the left, Replay at the right. */
+/** The bar along a pane's bottom edge: `start` at the left, `end` at the right. */
 export function ComparePaneFooter({
   start,
   end,
