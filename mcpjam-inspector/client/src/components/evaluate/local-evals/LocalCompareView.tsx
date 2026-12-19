@@ -64,10 +64,8 @@ function MetricCard({ metric }: { metric: CompareMetric }) {
       {metric.delta ? (
         <div
           className={cn(
-            "mt-0.5 text-xs font-medium",
-            metric.winner === "a" && "text-foreground",
-            metric.winner === "b" && "text-primary-strong",
-            metric.winner === null && "text-muted-foreground",
+            "mt-0.5 text-xs",
+            metric.winner ? "font-medium text-foreground" : "text-muted-foreground",
           )}
         >
           {metric.delta}
@@ -301,7 +299,7 @@ export function LocalCompareView({
         }}
       >
         {GROUPS.map(({ value, label }) => (
-          <ToggleGroupItem key={value} value={value} className="px-3">
+          <ToggleGroupItem key={value} value={value} className="flex-none px-3">
             {label} · {count(value)}
           </ToggleGroupItem>
         ))}

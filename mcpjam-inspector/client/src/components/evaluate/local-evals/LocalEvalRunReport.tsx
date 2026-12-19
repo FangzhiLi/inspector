@@ -124,10 +124,10 @@ export function LocalEvalRunReport({
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-lg font-semibold">
-              {run.suiteName}
-              {comparison && " · Compare"}
-            </h2>
+            {/* Compare mode: the page header and run cards name the runs. */}
+            {comparison ? null : (
+              <h2 className="text-lg font-semibold">{run.suiteName}</h2>
+            )}
             {!comparison && (
               <>
                 <Badge variant="outline">{run.status}</Badge>
