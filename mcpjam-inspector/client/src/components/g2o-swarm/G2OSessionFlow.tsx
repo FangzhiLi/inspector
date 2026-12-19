@@ -79,7 +79,7 @@ export function G2OSessionFlow({ run }: { run: G2ORun }) {
 
   const analyzeButton = (
     <Button size="sm" variant={report ? "outline" : "default"} disabled={running || run.status === "running"} onClick={analyze}>
-      {running ? "Analyzing…" : report ? "Re-analyze" : "Analyze with TNT-LLM"}
+      {running ? "Analyzing…" : report ? "Re-analyze" : "Analyze sessions"}
     </Button>
   );
 
@@ -88,7 +88,7 @@ export function G2OSessionFlow({ run }: { run: G2ORun }) {
       {report ? null : (
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-xs text-muted-foreground">
-            Not analyzed yet. TNT-LLM summarizes each session, grows a taxonomy per column over minibatches, then labels every session.
+            Not analyzed yet. A model summarizes each session, builds a taxonomy for each column, then labels every session.
           </p>
           {analyzeButton}
         </div>
