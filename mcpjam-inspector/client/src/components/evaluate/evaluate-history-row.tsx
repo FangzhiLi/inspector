@@ -49,6 +49,7 @@ export function EvaluateHistoryHeader({
   showSuite = false,
   showActions = false,
   showAccounts = false,
+  showCommit = true,
   hints,
 }: {
   /** Adds an empty first column for the rows' pick boxes. */
@@ -58,6 +59,8 @@ export function EvaluateHistoryHeader({
   showActions?: boolean;
   /** Adds "Account", for runs that recorded their accounts. */
   showAccounts?: boolean;
+  /** "Commit" holds CI git context; local runs never have any. */
+  showCommit?: boolean;
   /** Text behind an ⓘ beside these column headers; absent renders none. */
   hints?: Partial<Record<HintedColumn, string>>;
 }) {
@@ -78,7 +81,7 @@ export function EvaluateHistoryHeader({
           "Rate",
           "Platform",
           ...(showAccounts ? ["Account"] : []),
-          "Commit",
+          ...(showCommit ? ["Commit"] : []),
           "Date",
           "Latency",
           "Tokens",
@@ -161,11 +164,14 @@ export function EvaluateHistoryRowSkeleton({
   showSuite = false,
   showActions = false,
   pickable = false,
+  showCommit = true,
 }: {
   showSuite?: boolean;
   showActions?: boolean;
   /** Pairs with the header's `pickable`: keeps the pick column. */
   pickable?: boolean;
+  /** Pairs with the header's `showCommit`. */
+  showCommit?: boolean;
 }) {
   // Paired with the header above: one entry per column, sized to what the
   // loaded cell holds so the columns do not jump when the real row lands.
@@ -177,7 +183,7 @@ export function EvaluateHistoryRowSkeleton({
     "w-14",
     "w-11",
     "w-10",
-    "w-14",
+    ...(showCommit ? ["w-14"] : []),
     "w-28",
     "w-9",
     "w-9",
@@ -212,6 +218,7 @@ export function EvaluateHistoryRow({
   highlighted = false,
   pick,
   pickable = false,
+  showCommit = true,
 }: {
   rows: ProjectRunRow[];
   projectId?: string | null;
@@ -239,6 +246,8 @@ export function EvaluateHistoryRow({
   };
   /** Keeps the pick column for a row with no box (a cloud run). */
   pickable?: boolean;
+  /** Pairs with the header's `showCommit`. */
+  showCommit?: boolean;
 }) {
   const representative = [...rows].sort(
     (a, b) => a.runNumber - b.runNumber || a._id.localeCompare(b._id),
@@ -408,13 +417,15 @@ export function EvaluateHistoryRow({
           })}
         />
       ) : null}
-      <TableCell>
-        <div className="flex flex-wrap items-center gap-2">
-          {commits.map(({ row, git }) => (
-            <RunCommitCell key={row._id} git={git} />
-          ))}
-        </div>
-      </TableCell>
+      {showCommit ? (
+        <TableCell>
+          <div className="flex flex-wrap items-center gap-2">
+            {commits.map(({ row, git }) => (
+              <RunCommitCell key={row._id} git={git} />
+            ))}
+          </div>
+        </TableCell>
+      ) : null}
       <TableCell className="whitespace-nowrap text-muted-foreground">
         {/* An unset or nonsensical timestamp is one missing cell, never a
             `toISOString()` that throws and unmounts the whole table. */}
