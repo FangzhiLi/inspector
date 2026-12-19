@@ -7,11 +7,6 @@ vi.mock("@workos-inc/authkit-react", () => ({
   useAuth: (...args: unknown[]) => mockUseAuth(...args),
 }));
 
-vi.mock("@/stores/preferences/preferences-provider", () => ({
-  usePreferencesStore: (select: (s: { themeMode: string }) => unknown) =>
-    select({ themeMode: "light" }),
-}));
-
 type Gate = typeof import("../WelcomeNameGate");
 type Store = typeof import("@/lib/guest-display-name");
 
@@ -31,11 +26,18 @@ describe("WelcomeNameGate", () => {
   it("welcomes a guest with no name and keeps Continue disabled for blank input", async () => {
     const { gate } = await load();
     render(<gate.WelcomeNameGate />);
-    expect(screen.getByText("Welcome to MCPJam")).toBeTruthy();
-    expect(screen.getByText("What should we call you?")).toBeTruthy();
+    expect(
+      screen.getByRole("heading", { name: "Welcome to MCPJam" }),
+    ).toBeTruthy();
+    expect(screen.getByText("Tell us your name to get started.")).toBeTruthy();
+    const label = screen.getByText("Your name");
+    expect(label.tagName).toBe("LABEL");
+    expect(screen.getByLabelText("Your name")).toBe(
+      screen.getByPlaceholderText("e.g. Alex Chen"),
+    );
     const button = screen.getByRole("button", { name: "Continue" });
     expect((button as HTMLButtonElement).disabled).toBe(true);
-    fireEvent.change(screen.getByPlaceholderText("Your name"), {
+    fireEvent.change(screen.getByLabelText("Your name"), {
       target: { value: "   " },
     });
     expect((button as HTMLButtonElement).disabled).toBe(true);
@@ -44,10 +46,12 @@ describe("WelcomeNameGate", () => {
   it("saves the name on Enter and gets out of the way", async () => {
     const { gate, store } = await load();
     render(<gate.WelcomeNameGate />);
-    const input = screen.getByPlaceholderText("Your name");
+    const input = screen.getByLabelText("Your name");
     fireEvent.change(input, { target: { value: "Isa Hu" } });
     fireEvent.submit(input.closest("form")!);
-    expect(screen.queryByText("Welcome to MCPJam")).toBeNull();
+    expect(
+      screen.queryByRole("heading", { name: "Welcome to MCPJam" }),
+    ).toBeNull();
     expect(store.readGuestDisplayName()).toBe("Isa Hu");
   });
 
@@ -77,11 +81,13 @@ describe("WelcomeNameGate", () => {
     const { gate, store } = await load();
     render(<gate.WelcomeNameGate />);
     act(() => store.startEditingGuestDisplayName());
-    const input = screen.getByPlaceholderText("Your name") as HTMLInputElement;
+    const input = screen.getByLabelText("Your name") as HTMLInputElement;
     expect(input.value).toBe("Isa Hu");
     fireEvent.change(input, { target: { value: "Someone else" } });
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
-    expect(screen.queryByText("Welcome to MCPJam")).toBeNull();
+    expect(
+      screen.queryByRole("heading", { name: "Welcome to MCPJam" }),
+    ).toBeNull();
     expect(store.readGuestDisplayName()).toBe("Isa Hu");
   });
 
@@ -90,10 +96,12 @@ describe("WelcomeNameGate", () => {
     const { gate, store } = await load();
     render(<gate.WelcomeNameGate />);
     act(() => store.startEditingGuestDisplayName());
-    fireEvent.keyDown(screen.getByPlaceholderText("Your name"), {
+    fireEvent.keyDown(screen.getByLabelText("Your name"), {
       key: "Escape",
     });
-    expect(screen.queryByText("Welcome to MCPJam")).toBeNull();
+    expect(
+      screen.queryByRole("heading", { name: "Welcome to MCPJam" }),
+    ).toBeNull();
   });
 
   it("keeps focus inside the welcome page", async () => {
@@ -104,7 +112,7 @@ describe("WelcomeNameGate", () => {
         <gate.WelcomeNameGate />
       </>,
     );
-    const input = await screen.findByPlaceholderText("Your name");
+    const input = await screen.findByLabelText("Your name");
     act(() => {
       (screen.getByText("Behind the page") as HTMLButtonElement).focus();
     });
@@ -119,16 +127,20 @@ describe("WelcomeNameGate", () => {
     const cancel = screen.getByRole("button", { name: "Cancel" });
     act(() => cancel.focus());
     fireEvent.keyDown(cancel, { key: "Escape" });
-    expect(screen.queryByText("Welcome to MCPJam")).toBeNull();
+    expect(
+      screen.queryByRole("heading", { name: "Welcome to MCPJam" }),
+    ).toBeNull();
     expect(store.readGuestDisplayName()).toBe("Isa Hu");
   });
 
   it("Escape does not dismiss the first visit", async () => {
     const { gate } = await load();
     render(<gate.WelcomeNameGate />);
-    fireEvent.keyDown(screen.getByPlaceholderText("Your name"), {
+    fireEvent.keyDown(screen.getByLabelText("Your name"), {
       key: "Escape",
     });
-    expect(screen.getByText("Welcome to MCPJam")).toBeTruthy();
+    expect(
+      screen.getByRole("heading", { name: "Welcome to MCPJam" }),
+    ).toBeTruthy();
   });
 });

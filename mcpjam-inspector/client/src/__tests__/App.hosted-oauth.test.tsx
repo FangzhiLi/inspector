@@ -3826,7 +3826,7 @@ describe("App hosted OAuth callback handling", () => {
       await waitFor(() => {
         expect(screen.getByTestId("mcp-sidebar")).toBeInTheDocument();
       });
-      expect(screen.queryByPlaceholderText("Your name")).not.toBeInTheDocument();
+      expect(screen.queryByLabelText("Your name")).not.toBeInTheDocument();
       unmount();
     }
   });
@@ -5223,7 +5223,7 @@ describe("App hosted OAuth callback handling", () => {
 
     render(<App />);
 
-    const nameInput = await screen.findByPlaceholderText("Your name");
+    const nameInput = await screen.findByLabelText("Your name");
     expect(
       screen.queryByRole("button", { name: "Get started" }),
     ).not.toBeInTheDocument();
@@ -5234,7 +5234,7 @@ describe("App hosted OAuth callback handling", () => {
     expect(
       await screen.findByRole("button", { name: "Get started" }),
     ).toBeInTheDocument();
-    expect(screen.queryByPlaceholderText("Your name")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Your name")).not.toBeInTheDocument();
   });
 
   it("dismisses first-run onboarding when a guest skips it", async () => {

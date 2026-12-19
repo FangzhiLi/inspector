@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent } from "react";
 import { useAuth } from "@workos-inc/authkit-react";
 import { Button } from "@mcpjam/design-system/button";
 import {
@@ -8,12 +8,12 @@ import {
   DialogTitle,
 } from "@mcpjam/design-system/dialog";
 import { Input } from "@mcpjam/design-system/input";
+import { Label } from "@mcpjam/design-system/label";
 import {
   saveGuestDisplayName,
   stopEditingGuestDisplayName,
   useGuestDisplayName,
 } from "@/lib/guest-display-name";
-import { usePreferencesStore } from "@/stores/preferences/preferences-provider";
 
 const MAX_NAME_LENGTH = 60;
 
@@ -51,7 +51,7 @@ function WelcomeNameForm({
   initialName: string;
   canCancel: boolean;
 }) {
-  const themeMode = usePreferencesStore((s) => s.themeMode);
+  const inputId = useId();
   const [draft, setDraft] = useState(initialName);
   const canContinue = draft.trim().length > 0;
 
@@ -60,7 +60,7 @@ function WelcomeNameForm({
     if (canContinue) saveGuestDisplayName(draft);
   };
 
-  // A Radix modal, so focus stays on the page and the app behind it is inert.
+  // A Radix modal, so focus stays on the card and the app behind it is inert.
   // Escape closes it only when there is a name to go back to.
   return (
     <Dialog
@@ -74,40 +74,40 @@ function WelcomeNameForm({
         onEscapeKeyDown={(event) => {
           if (!canCancel) event.preventDefault();
         }}
-        className="inset-0 top-0 left-0 flex h-full max-w-none translate-x-0 translate-y-0 items-center justify-center rounded-none border-0 px-6 shadow-none sm:max-w-none data-[state=closed]:zoom-out-100 data-[state=open]:zoom-in-100"
+        className="gap-0 overflow-visible rounded-2xl px-8 pt-14 pb-8 sm:max-w-md"
       >
-        <form
-          onSubmit={handleSubmit}
-          className="flex w-full max-w-sm flex-col items-center text-center"
-        >
-          <img
-            src={
-              themeMode === "dark" ? "/mcp_jam_dark.png" : "/mcp_jam_light.png"
-            }
-            alt="MCPJam"
-            className="h-6 w-auto"
-          />
-          <DialogTitle className="mt-10 text-2xl font-semibold tracking-tight text-foreground">
-            Welcome to MCPJam
+        {/* The app icon sits on the card's top edge, half above it. */}
+        <img
+          src="/mcp_jam.svg"
+          alt=""
+          aria-hidden="true"
+          className="absolute -top-9 left-1/2 size-[72px] -translate-x-1/2 rounded-[18px] ring-4 ring-background"
+        />
+        <form onSubmit={handleSubmit} className="flex flex-col">
+          <DialogTitle className="text-center text-2xl font-semibold tracking-tight text-foreground">
+            Welcome to MCP<span className="text-primary">Jam</span>
           </DialogTitle>
-          <DialogDescription className="mt-2 text-sm text-muted-foreground">
-            What should we call you?
+          <DialogDescription className="mt-2 text-center text-sm text-muted-foreground">
+            Tell us your name to get started.
           </DialogDescription>
+          <Label htmlFor={inputId} className="mt-8">
+            Your name
+          </Label>
           {/* No autoFocus: the dialog focuses this first field itself, and
               focus taken before it mounts would escape its focus trap. */}
           <Input
+            id={inputId}
             value={draft}
             maxLength={MAX_NAME_LENGTH}
-            placeholder="Your name"
-            aria-label="Your name"
+            placeholder="e.g. Alex Chen"
             autoComplete="name"
             onChange={(event) => setDraft(event.target.value)}
-            className="mt-8 h-10"
+            className="mt-2 h-11 rounded-lg"
           />
           <Button
             type="submit"
             disabled={!canContinue}
-            className="mt-3 h-10 w-full"
+            className="mt-4 h-11 w-full rounded-lg"
           >
             Continue
           </Button>
