@@ -112,6 +112,10 @@ import { HOSTED_MODE } from "@/lib/config";
 import { shouldQueryProjectId } from "@/hooks/useProjects";
 import { isLocalEvalRunId } from "../evaluate/local-evals/local-evals-api";
 import { useOverviewLocalRuns } from "../evaluate/local-evals/use-local-eval-hooks";
+import {
+  useOverviewRunPicks,
+  type CompareRunsArgs,
+} from "../evaluate/local-evals/use-overview-run-picks";
 
 export const PROJECT_RUNS_PAGE_SIZE = 20;
 
@@ -256,8 +260,11 @@ export function ProjectRunsTable({
   onDeleteRun,
   canDeleteRun,
   localSuiteOverview,
+  onCompareRuns,
 }: {
   projectId: string;
+  /** Evaluate layout only: tick two local runs of one suite to compare. */
+  onCompareRuns?: (args: CompareRunsArgs) => void;
   /** Optional local-only suite overview when running without a Convex project. */
   localSuiteOverview?: readonly EvalSuiteOverviewEntry[];
   /**
@@ -382,6 +389,14 @@ export function ProjectRunsTable({
       ...projectedLocalRuns.map((entry) => entry.projectRow),
     ],
     [cloudRows, projectedLocalRuns],
+  );
+  const localRows = useMemo(
+    () => projectedLocalRuns.map((entry) => entry.projectRow),
+    [projectedLocalRuns],
+  );
+  const runPicks = useOverviewRunPicks(
+    localRows,
+    evaluateLayout ? onCompareRuns : undefined,
   );
 
   const suiteOptions = useMemo(() => {
@@ -1228,9 +1243,14 @@ export function ProjectRunsTable({
             evaluateLayout && "rounded-lg border border-border",
           )}
         >
+          {runPicks.bar}
           <RunHistoryTable aria-label="Project runs">
             {evaluateLayout ? (
-              <EvaluateHistoryHeader showSuite showActions={showActions} />
+              <EvaluateHistoryHeader
+                showSuite
+                showActions={showActions}
+                pickable={runPicks.enabled}
+              />
             ) : (
               <TableHeader>
                 <TableRow>
@@ -1284,7 +1304,7 @@ export function ProjectRunsTable({
                   <TableCell
                     colSpan={
                       evaluateLayout
-                        ? 12
+                        ? 12 + (runPicks.enabled ? 1 : 0)
                         : (historyMetricsEnabled ? 9 : 7) +
                           (showGitContext ? 3 : 0)
                     }
@@ -1298,7 +1318,7 @@ export function ProjectRunsTable({
                   <TableCell
                     colSpan={
                       evaluateLayout
-                        ? 12
+                        ? 12 + (runPicks.enabled ? 1 : 0)
                         : (historyMetricsEnabled ? 9 : 7) +
                           (showGitContext ? 3 : 0)
                     }
@@ -1328,6 +1348,7 @@ export function ProjectRunsTable({
                         key={launch.key}
                         showSuite
                         showActions={showActions}
+                        pickable={runPicks.enabled}
                       />
                     );
                   }
@@ -1342,6 +1363,8 @@ export function ProjectRunsTable({
                       hostNamesById={hostNamesById}
                       showSuite
                       showActions={showActions}
+                      pickable={runPicks.enabled}
+                      pick={runPicks.pickFor(representative)}
                       onDelete={
                         isLocalEvalRunId(representative._id)
                           ? () => void deleteLocalRun(representative._id)

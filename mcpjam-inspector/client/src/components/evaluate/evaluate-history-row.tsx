@@ -160,9 +160,12 @@ function historyTimestamp(value: number): number | null {
 export function EvaluateHistoryRowSkeleton({
   showSuite = false,
   showActions = false,
+  pickable = false,
 }: {
   showSuite?: boolean;
   showActions?: boolean;
+  /** Pairs with the header's `pickable`: keeps the pick column. */
+  pickable?: boolean;
 }) {
   // Paired with the header above: one entry per column, sized to what the
   // loaded cell holds so the columns do not jump when the real row lands.
@@ -183,6 +186,7 @@ export function EvaluateHistoryRowSkeleton({
   ];
   return (
     <TableRow aria-hidden data-testid="run-history-row-skeleton">
+      {pickable && <TableCell className="w-px" />}
       {widths.map((width, index) => (
         <TableCell key={index}>
           <Skeleton className={cn("h-3", width)} />
@@ -207,6 +211,7 @@ export function EvaluateHistoryRow({
   testId,
   highlighted = false,
   pick,
+  pickable = false,
 }: {
   rows: ProjectRunRow[];
   projectId?: string | null;
@@ -232,6 +237,8 @@ export function EvaluateHistoryRow({
     label: string;
     onToggle: () => void;
   };
+  /** Keeps the pick column for a row with no box (a cloud run). */
+  pickable?: boolean;
 }) {
   const representative = [...rows].sort(
     (a, b) => a.runNumber - b.runNumber || a._id.localeCompare(b._id),
@@ -301,16 +308,19 @@ export function EvaluateHistoryRow({
           }
         : {})}
     >
-      {pick && (
+      {pick ? (
         <TableCell className="w-px" onClick={(event) => event.stopPropagation()}>
           <Checkbox
             checked={pick.checked}
             disabled={pick.disabled}
             aria-label={pick.label}
+            title={pick.disabled ? pick.label : undefined}
             onCheckedChange={pick.onToggle}
           />
         </TableCell>
-      )}
+      ) : pickable ? (
+        <TableCell className="w-px" />
+      ) : null}
       <TableCell className="font-semibold">
         {isLocalEvalRunId(representative._id)
           ? (representative.name ?? "Local")

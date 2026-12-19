@@ -295,6 +295,44 @@ describe("Evaluate history rows", () => {
     expect(onOpen).not.toHaveBeenCalled();
   });
 
+  it("keeps the pick column in line for a row that cannot be picked", () => {
+    const { container } = render(
+      <table>
+        <tbody>
+          <EvaluateHistoryRow
+            rows={[row()]}
+            details={new Map()}
+            historyRows={new Map()}
+            pickable
+          />
+          <EvaluateHistoryRowSkeleton pickable />
+        </tbody>
+      </table>,
+    );
+    // The skeleton row is aria-hidden, so read the rows from the DOM.
+    const [plain, skeleton] = container.querySelectorAll("tr");
+    const pickedCells = render(
+      <table>
+        <tbody>
+          <EvaluateHistoryRow
+            rows={[row()]}
+            details={new Map()}
+            historyRows={new Map()}
+            pick={{
+              checked: false,
+              disabled: false,
+              label: "Select run L1 to compare",
+              onToggle: vi.fn(),
+            }}
+          />
+        </tbody>
+      </table>,
+    ).container.querySelectorAll("td").length;
+    expect(plain.querySelectorAll("td")).toHaveLength(pickedCells);
+    expect(skeleton.querySelectorAll("td")).toHaveLength(pickedCells);
+    expect(screen.queryAllByRole("checkbox")).toHaveLength(1);
+  });
+
   it("has no pick box without a pick", () => {
     render(
       <table>

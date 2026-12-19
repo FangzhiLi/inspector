@@ -791,6 +791,18 @@ function EvaluateTabContent({
     [],
   );
 
+  const handleCompareRuns = useCallback(
+    ({ suiteId, aRunId, bRunId }: { suiteId: string; aRunId: string; bRunId: string }) => {
+      navigatePlaygroundEvalsRoute({
+        type: "run-detail",
+        suiteId,
+        runId: aRunId,
+        compareToRunId: bRunId,
+      });
+    },
+    [],
+  );
+
   const handleNavigateToEvalList = useCallback(() => {
     navigatePlaygroundEvalsRoute({ type: "list" });
   }, []);
@@ -1596,6 +1608,7 @@ function EvaluateTabContent({
             onDeleteRun={canDeleteRuns ? handlers.directDeleteRun : undefined}
             canDeleteRun={(run) => canDeleteArtifact(run.createdBy)}
             onSelectRun={handleSelectRunFromAllRuns}
+            onCompareRuns={handleCompareRuns}
             decisionSummaryEnabled={decisionSummaryEnabled}
             emptyState={landingEmpty}
           />
