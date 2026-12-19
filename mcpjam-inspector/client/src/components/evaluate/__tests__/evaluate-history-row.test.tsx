@@ -266,4 +266,47 @@ describe("Evaluate history rows", () => {
       within(headerRow).getAllByRole("columnheader").length,
     );
   });
+
+  it("offers a pick box that does not open the row", async () => {
+    const onOpen = vi.fn();
+    const onToggle = vi.fn();
+    render(
+      <table>
+        <tbody>
+          <EvaluateHistoryRow
+            rows={[row()]}
+            details={new Map()}
+            historyRows={new Map()}
+            onOpen={onOpen}
+            pick={{
+              checked: false,
+              disabled: false,
+              label: "Select run L1 to compare",
+              onToggle,
+            }}
+          />
+        </tbody>
+      </table>,
+    );
+    await userEvent.click(
+      screen.getByRole("checkbox", { name: "Select run L1 to compare" }),
+    );
+    expect(onToggle).toHaveBeenCalledTimes(1);
+    expect(onOpen).not.toHaveBeenCalled();
+  });
+
+  it("has no pick box without a pick", () => {
+    render(
+      <table>
+        <tbody>
+          <EvaluateHistoryRow
+            rows={[row()]}
+            details={new Map()}
+            historyRows={new Map()}
+          />
+        </tbody>
+      </table>,
+    );
+    expect(screen.queryByRole("checkbox")).toBeNull();
+  });
 });

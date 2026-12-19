@@ -2471,6 +2471,13 @@ export function SuiteIterationsView({
                 key={route.runId}
                 suiteId={suite._id}
                 runId={route.runId}
+                compareRunId={route.compareToRunId ?? null}
+                onCompareChange={(compareToRunId) =>
+                  navigation.toRunDetail(suite._id, route.runId, undefined, {
+                    compareToRunId: compareToRunId ?? undefined,
+                    replace: true,
+                  })
+                }
                 onBack={() => navigation.toSuiteOverview(suite._id)}
               />
             ) : selectedRunId && selectedRunState.isLoading ? (
@@ -2657,6 +2664,11 @@ export function SuiteIterationsView({
                   }
                   isGeneratingTestCases={isGeneratingTestCases}
                   onRunClick={handleRunClick}
+                  onCompareRuns={(aRunId, bRunId) =>
+                    navigation.toRunDetail(suite._id, aRunId, undefined, {
+                      compareToRunId: bRunId,
+                    })
+                  }
                   // Not gated on `hideRunActions`: Evaluate always sets it
                   // (it hides the legacy rail's controls), and this table is
                   // Evaluate's own.

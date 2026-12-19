@@ -38,17 +38,21 @@ import {
 } from "./suite-detail-model";
 import { RunAccountCells } from "./run-account-facts";
 import { isLocalEvalRunId } from "./local-evals/local-evals-api";
+import { Checkbox } from "@mcpjam/design-system/checkbox";
 
 type HintedColumn = "Latency" | "Tokens" | "Calls";
 const isHintedColumn = (label: string): label is HintedColumn =>
   label === "Latency" || label === "Tokens" || label === "Calls";
 
 export function EvaluateHistoryHeader({
+  pickable = false,
   showSuite = false,
   showActions = false,
   showAccounts = false,
   hints,
 }: {
+  /** Adds an empty first column for the rows' pick boxes. */
+  pickable?: boolean;
   showSuite?: boolean;
   /** Adds the untitled last column that holds each row's delete button. */
   showActions?: boolean;
@@ -60,6 +64,11 @@ export function EvaluateHistoryHeader({
   return (
     <TableHeader>
       <TableRow>
+        {pickable && (
+          <TableHead className="w-px">
+            <span className="sr-only">Pick</span>
+          </TableHead>
+        )}
         {[
           "Run",
           ...(showSuite ? ["Suite"] : []),
@@ -197,6 +206,7 @@ export function EvaluateHistoryRow({
   onOpen,
   testId,
   highlighted = false,
+  pick,
 }: {
   rows: ProjectRunRow[];
   projectId?: string | null;
@@ -215,6 +225,13 @@ export function EvaluateHistoryRow({
   onOpen?: () => void;
   testId?: string;
   highlighted?: boolean;
+  /** Pairs with the header's `pickable`: a box to pick this run to compare. */
+  pick?: {
+    checked: boolean;
+    disabled: boolean;
+    label: string;
+    onToggle: () => void;
+  };
 }) {
   const representative = [...rows].sort(
     (a, b) => a.runNumber - b.runNumber || a._id.localeCompare(b._id),
@@ -284,6 +301,16 @@ export function EvaluateHistoryRow({
           }
         : {})}
     >
+      {pick && (
+        <TableCell className="w-px" onClick={(event) => event.stopPropagation()}>
+          <Checkbox
+            checked={pick.checked}
+            disabled={pick.disabled}
+            aria-label={pick.label}
+            onCheckedChange={pick.onToggle}
+          />
+        </TableCell>
+      )}
       <TableCell className="font-semibold">
         {isLocalEvalRunId(representative._id)
           ? (representative.name ?? "Local")

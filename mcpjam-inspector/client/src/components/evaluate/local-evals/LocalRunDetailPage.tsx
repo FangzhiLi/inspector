@@ -42,13 +42,17 @@ const isRunActive = (run: LocalEvalRun) => run.status === "running";
 export function LocalRunDetailPage({
   suiteId,
   runId,
+  compareRunId,
+  onCompareChange,
   onBack,
 }: {
   suiteId: string;
   runId: string;
+  /** The run shown beside this one; it lives in the URL. */
+  compareRunId: string | null;
+  onCompareChange: (runId: string | null) => void;
   onBack: () => void;
 }) {
-  const [compareRunId, setCompareRunId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
 
@@ -161,7 +165,7 @@ export function LocalRunDetailPage({
               <Select
                 value={compareRunId ?? NO_COMPARE}
                 onValueChange={(value) =>
-                  setCompareRunId(value === NO_COMPARE ? null : value)
+                  onCompareChange(value === NO_COMPARE ? null : value)
                 }
               >
                 <SelectTrigger
