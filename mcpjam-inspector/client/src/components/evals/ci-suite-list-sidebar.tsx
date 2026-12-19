@@ -1,4 +1,5 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useMemo } from "react";
+import { useTick } from "@/hooks/use-tick";
 import { cn } from "@/lib/utils";
 import type { CommitGroup, EvalSuiteOverviewEntry } from "./types";
 import {
@@ -12,15 +13,6 @@ import {
   EvalSidebarNestedRow,
   EvalSidebarParentRow,
 } from "./eval-sidebar-rows";
-
-/** Force a re-render every `intervalMs` so relative timestamps stay fresh. */
-function useTick(intervalMs = 60_000) {
-  const [, setTick] = useState(0);
-  useEffect(() => {
-    const id = setInterval(() => setTick((t) => t + 1), intervalMs);
-    return () => clearInterval(id);
-  }, [intervalMs]);
-}
 
 export type SidebarMode = "suites" | "runs";
 

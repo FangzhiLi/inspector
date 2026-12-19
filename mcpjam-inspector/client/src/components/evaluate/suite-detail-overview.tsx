@@ -119,6 +119,7 @@ import { useSuiteLocalRuns } from "./local-evals/use-local-eval-hooks";
 import { useLatestLocalRuns } from "./local-evals/use-latest-local-runs";
 import { LocalCaseClientTable } from "./local-evals/LocalCaseClientTable";
 import { useRunPicks } from "./local-evals/use-run-picks";
+import { LocalLivePanel } from "./local-evals/LocalLivePanel";
 import { LocalRunPickBar } from "./local-evals/LocalRunPickBar";
 
 export const SUITE_EMPTY_CASES_TITLE = "No cases yet";
@@ -978,6 +979,14 @@ export function SuiteDetailOverview({
 
       {tab ? (
         <SuitePageTabs value={tab} onChange={(next) => onViewChange?.(next)} />
+      ) : null}
+
+      {isLocalSuite && tab !== "test-cases" ? (
+        <LocalLivePanel
+          summaries={localRuns}
+          onOpenRun={onRunClick}
+          onStopped={refreshLocalRuns}
+        />
       ) : null}
 
       {showRunHistory && tab !== "test-cases" ? (

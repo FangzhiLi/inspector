@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useTick } from "@/hooks/use-tick";
 import {
   FlaskConical,
   Loader2,
@@ -55,14 +56,6 @@ import {
   EVAL_DESTRUCTIVE_BUTTON_CLASS,
   EVAL_LOW_PASS_RATE_TEXT_CLASS,
 } from "./constants";
-
-function useTick(intervalMs = 60_000) {
-  const [, setTick] = useState(0);
-  useEffect(() => {
-    const id = setInterval(() => setTick((value) => value + 1), intervalMs);
-    return () => clearInterval(id);
-  }, [intervalMs]);
-}
 
 type EvalsSuiteListSidebarProps = {
   suites: EvalSuiteOverviewEntry[];
