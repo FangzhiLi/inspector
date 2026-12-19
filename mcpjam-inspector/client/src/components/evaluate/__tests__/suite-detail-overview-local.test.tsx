@@ -181,6 +181,13 @@ describe("SuiteDetailOverview — local results", () => {
     expect(screen.queryByTestId("suite-detail-run-history")).toBeNull();
   });
 
+  it("does not offer a first run while the first launch is running", () => {
+    flags.resultsPage = true;
+    withLocalRuns([running("leval_live_a", 3)]);
+    render("lsuite_math");
+    expect(screen.queryByText("No runs yet")).toBeNull();
+  });
+
   it("says when the latest results could not load", () => {
     vi.mocked(useLatestLocalRuns).mockReturnValue({
       runs: undefined,
