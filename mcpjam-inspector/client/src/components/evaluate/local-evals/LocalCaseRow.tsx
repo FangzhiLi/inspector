@@ -19,7 +19,7 @@ const VERDICT_BADGE: Record<CaseVerdict, { label: string; className?: string }> 
   not_run: { label: "Not run" },
 };
 
-function VerdictBadge({ verdict }: { verdict: CaseVerdict }) {
+export function VerdictBadge({ verdict }: { verdict: CaseVerdict }) {
   const { label, className } = VERDICT_BADGE[verdict];
   return className ? (
     <Badge className={className}>{label}</Badge>

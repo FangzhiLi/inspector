@@ -116,6 +116,8 @@ import { targetKeyLabel } from "@/lib/eval-target-key";
 import { isLocalEvalRunId } from "./local-evals/local-evals-api";
 import { isLocalEvalSuiteId } from "./local-evals/use-local-eval-suites";
 import { useSuiteLocalRuns } from "./local-evals/use-local-eval-hooks";
+import { useLatestLocalRuns } from "./local-evals/use-latest-local-runs";
+import { LocalCaseClientTable } from "./local-evals/LocalCaseClientTable";
 
 export const SUITE_EMPTY_CASES_TITLE = "No cases yet";
 export const SUITE_EMPTY_CASES_DESCRIPTION =
@@ -528,6 +530,7 @@ export function SuiteDetailOverview({
   );
 
   const testCaseRows = useMemo(() => buildSuiteTestCaseRows(cases), [cases]);
+  const latestLocalRuns = useLatestLocalRuns(localRuns);
 
   const isEnvironmentSuite = (suite.environmentIds?.length ?? 0) > 0;
   // An environment suite's servers are its environments' (a group, or pinned
@@ -1208,6 +1211,13 @@ export function SuiteDetailOverview({
               </DropdownMenu>
             ) : null}
           </div>
+          {latestLocalRuns?.length ? (
+            <LocalCaseClientTable
+              cases={testCaseRows}
+              runs={latestLocalRuns}
+              onOpenRun={onRunClick}
+            />
+          ) : null}
           <ul className="divide-y divide-border/40">
             {testCaseRows.map((row) => (
               <li
