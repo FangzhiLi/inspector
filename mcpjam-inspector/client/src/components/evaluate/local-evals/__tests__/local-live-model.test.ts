@@ -98,6 +98,28 @@ describe("buildLiveLanes", () => {
     });
   });
 
+  it("counts tokens as the run summary does: the host's total when reported", () => {
+    const [lane] = buildLiveLanes(
+      run(
+        [
+          result("a", 1, {
+            ...passed(1010),
+            usage: {
+              inputTokens: 100,
+              outputTokens: 20,
+              cachedReadTokens: 5000,
+              totalTokens: 5120,
+            },
+          }),
+          result("b", 1, passed(1020)),
+        ],
+        { trials: 1 },
+      ),
+      1030,
+    );
+    expect(lane.tokens).toBe(5240);
+  });
+
   it("names what is running now by case number and iteration", () => {
     const [lane] = buildLiveLanes(run(twoCasesTwoIterations()), 1030);
     expect(lane.running).toEqual([

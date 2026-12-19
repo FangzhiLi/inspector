@@ -17,11 +17,12 @@ const CELL: Record<LiveCellState, string> = {
   passed: "bg-success text-success-foreground",
   failed: "bg-destructive text-destructive-foreground",
   errored: "bg-destructive text-destructive-foreground",
-  running: "bg-primary motion-safe:animate-pulse",
+  // Outlined, so it never reads as a filled failure in skins where both are warm.
+  running: "border-2 border-primary bg-primary/15 motion-safe:animate-pulse",
   queued: "border border-border bg-card",
 };
 
-function Cell({ state }: { state: LiveCellState }) {
+export function Cell({ state }: { state: LiveCellState }) {
   return (
     <span
       data-state={state}
@@ -33,6 +34,28 @@ function Cell({ state }: { state: LiveCellState }) {
         <span className="text-[10px] font-bold leading-none">!</span>
       ) : null}
     </span>
+  );
+}
+
+const LEGEND: LiveCellState[] = [
+  "passed",
+  "failed",
+  "errored",
+  "running",
+  "queued",
+];
+
+/** What each cell means, under the lanes. */
+export function CellLegend() {
+  return (
+    <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5 text-xs text-muted-foreground">
+      {LEGEND.map((state) => (
+        <li key={state} className="flex items-center gap-1.5">
+          <Cell state={state} />
+          {state}
+        </li>
+      ))}
+    </ul>
   );
 }
 
