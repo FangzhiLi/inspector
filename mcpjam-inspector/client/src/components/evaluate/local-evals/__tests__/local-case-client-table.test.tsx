@@ -101,7 +101,7 @@ describe("LocalCaseClientTable", () => {
       <LocalCaseClientTable cases={cases} runs={[mixed]} onOpenRun={onOpenRun} />,
     );
     fireEvent.click(
-      screen.getByRole("button", { name: "Add numbers on Codex: 2/3 trials passed" }),
+      screen.getByRole("button", { name: "Add numbers on Codex: 2/3 iterations passed" }),
     );
     expect(onOpenRun).toHaveBeenCalledWith("leval_codex");
   });

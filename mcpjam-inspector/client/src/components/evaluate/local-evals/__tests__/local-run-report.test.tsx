@@ -139,8 +139,8 @@ describe("local run reports", () => {
     const rows = screen.getAllByRole("row", { name: /Addition/ });
     expect(rows).toHaveLength(1);
     expect(within(rows[0]).getByText("flaky")).toBeVisible();
-    expect(within(rows[0]).getByText("2/3 trials")).toBeVisible();
-    expect(screen.queryByText("trial 2")).toBeNull();
+    expect(within(rows[0]).getByText("2/3 iterations")).toBeVisible();
+    expect(screen.queryByText("iteration 2")).toBeNull();
   });
 
   it("opens the first failing trial", () => {
@@ -159,12 +159,12 @@ describe("local run reports", () => {
       />,
     );
     fireEvent.click(screen.getByRole("row", { name: /Addition/ }));
-    expect(screen.getByRole("button", { name: "Trial 2" })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: "Iteration 2" })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
     expect(screen.getByText("Wrong sum")).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "Trial 1" }));
+    fireEvent.click(screen.getByRole("button", { name: "Iteration 1" }));
     expect(screen.queryByText("Wrong sum")).toBeNull();
   });
 
@@ -173,7 +173,7 @@ describe("local run reports", () => {
     const row = screen.getByRole("row", { name: /Addition/ });
     expect(within(row).getByText("0 MCP · 0.3s")).toBeVisible();
     fireEvent.click(row);
-    expect(screen.queryByRole("button", { name: "Trial 1" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Iteration 1" })).toBeNull();
   });
 
   it("counts only finished cases on the card", () => {
@@ -231,7 +231,7 @@ describe("local run reports", () => {
     );
     const row = screen.getByRole("row", { name: /Addition/ });
     expect(within(row).getByText("pass")).toBeVisible();
-    expect(within(row).getByText("2/2 trials")).toBeVisible();
+    expect(within(row).getByText("2/2 iterations")).toBeVisible();
     expect(screen.getByText("1/2 cases passed")).toBeVisible();
     expect(screen.getByText("· 1 not run")).toBeVisible();
     expect(screen.queryByText("running")).toBeNull();

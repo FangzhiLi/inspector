@@ -60,7 +60,7 @@ export function LocalCaseClientTable({
                 <th key={`${runId}:${harnessId}`} className="p-2 font-medium">
                   <HarnessLabel harnessId={harnessId} />
                   <div className="text-[10px] font-normal">
-                    latest run · {trials} {trials === 1 ? "trial" : "trials"}
+                    latest run · {trials} {trials === 1 ? "iteration" : "iterations"}
                   </div>
                 </th>
               ))}
@@ -79,7 +79,7 @@ export function LocalCaseClientTable({
                       <button
                         type="button"
                         aria-label={`${row.title} on ${harnessDisplayName(harnessId)}: ${
-                          count ? `${count} trials passed` : "not run"
+                          count ? `${count} iterations passed` : "not run"
                         }`}
                         onClick={() => onOpenRun(runId)}
                         className="flex items-center gap-1.5 rounded-md px-1.5 py-1 hover:bg-muted/60"

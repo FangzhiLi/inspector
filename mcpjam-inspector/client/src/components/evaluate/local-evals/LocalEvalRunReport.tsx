@@ -96,7 +96,7 @@ function RunProgress({ run, label }: { run: LocalEvalRun; label?: string }) {
         </span>
       )}
       {run.phase} · {finished}/{run.results.length} runs
-      {run.trials > 1 ? ` · ${run.trials} trials` : ""}
+      {run.trials > 1 ? ` · ${run.trials} iterations` : ""}
       {run.serverNames.length > 0
         ? ` · servers: ${run.serverNames.join(", ")}`
         : " · no MCP servers"}
@@ -237,7 +237,7 @@ export function LocalEvalRunReport({
                   </div>
                 </div>
                 <div className="text-xs text-muted-foreground">
-                  {summary.passed}/{summary.total} trials
+                  {summary.passed}/{summary.total} iterations
                   {summary.total > 0 ? ` · ${pct(summary.passRate)}` : ""}
                   {hasBothPolarities
                     ? ` (pos ${pct(summary.positivePassRate ?? 0)} · neg ${pct(summary.negativePassRate ?? 0)})`

@@ -58,7 +58,7 @@ function TrialPicker({
           aria-pressed={trial === selected}
           onClick={() => onSelect(trial)}
         >
-          Trial {trial}
+          Iteration {trial}
         </Button>
       ))}
     </div>
@@ -130,7 +130,7 @@ export function CaseRow({
                 <VerdictBadge verdict={result.verdict} />
                 {trials > 1 && result.finished > 0 ? (
                   <span className="text-xs tabular-nums text-muted-foreground">
-                    {result.passed}/{result.finished} trials
+                    {result.passed}/{result.finished} iterations
                   </span>
                 ) : null}
                 {only && only.status === "done" ? (
