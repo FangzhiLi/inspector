@@ -60,9 +60,14 @@ function runMetrics(run: LocalEvalRun) {
         total
       : 0;
   const tokens = Math.round(weighted((item) => item.tokensPerCase));
-  const latency =
-    Math.max(0, ...run.summaries.map((item) => item.latencyP50Ms)) / 1000;
-  const mcp = weighted((item) => item.mcpToolCallsPerCase ?? item.toolCallsPerCase);
+  // Rounded as shown, so a gap matches the numbers beside it.
+  const oneDecimal = (value: number) => Math.round(value * 10) / 10;
+  const latency = oneDecimal(
+    Math.max(0, ...run.summaries.map((item) => item.latencyP50Ms)) / 1000,
+  );
+  const mcp = oneDecimal(
+    weighted((item) => item.mcpToolCallsPerCase ?? item.toolCallsPerCase),
+  );
   return {
     finishedTrials: run.results.filter((entry) => entry.status === "done").length,
     rate: caseTotal > 0 ? passed / caseTotal : 0,

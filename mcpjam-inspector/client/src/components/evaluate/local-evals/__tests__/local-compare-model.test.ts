@@ -161,6 +161,17 @@ describe("compareMetrics", () => {
     ]);
   });
 
+  it("measures gaps between the shown values", () => {
+    const a = run("leval_a", [result("add", true)], [summary({ latencyP50Ms: 15640 })]);
+    const b = run("leval_b", [result("add", true)], [summary({ latencyP50Ms: 11160 })]);
+    const latency = compareMetrics(a, b)[2];
+    expect([latency.a, latency.b, latency.delta]).toEqual([
+      "15.6s",
+      "11.2s",
+      "B 4.4s faster",
+    ]);
+  });
+
   it("calls equal metrics a tie", () => {
     const a = run("leval_a", [result("add", true)]);
     const b = run("leval_b", [result("add", true)]);
