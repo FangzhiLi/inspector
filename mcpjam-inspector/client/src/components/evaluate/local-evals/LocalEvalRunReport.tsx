@@ -135,9 +135,12 @@ export function LocalEvalRunReport({
               </>
             )}
           </div>
-          {sources.map(({ run, label }) => (
-            <RunProgress key={run.id} run={run} label={label} />
-          ))}
+          {/* In compare mode the run cards above say this. */}
+          {comparison
+            ? null
+            : sources.map(({ run, label }) => (
+                <RunProgress key={run.id} run={run} label={label} />
+              ))}
         </div>
         <div className="flex items-center gap-2">
           {run.status !== "running" ? (

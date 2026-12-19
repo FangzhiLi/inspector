@@ -2478,6 +2478,12 @@ export function SuiteIterationsView({
                     replace: true,
                   })
                 }
+                onCompareRuns={(aRunId, bRunId) =>
+                  navigation.toRunDetail(suite._id, aRunId, undefined, {
+                    compareToRunId: bRunId,
+                    replace: true,
+                  })
+                }
                 onBack={() => navigation.toSuiteOverview(suite._id)}
               />
             ) : selectedRunId && selectedRunState.isLoading ? (

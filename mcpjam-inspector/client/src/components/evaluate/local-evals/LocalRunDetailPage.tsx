@@ -20,6 +20,7 @@ import { HostChipLogo } from "@/components/hosts/host-chip";
 import { resolveHostLogo } from "@/lib/host-logo";
 import { useG2OQuery } from "@/components/g2o-swarm/use-g2o-query";
 import { LocalEvalRunReport } from "./LocalEvalRunReport";
+import { LocalCompareRunCards } from "./LocalCompareRunCards";
 import {
   deleteLocalEvalRun,
   fetchLocalEvalRun,
@@ -44,6 +45,7 @@ export function LocalRunDetailPage({
   runId,
   compareRunId,
   onCompareChange,
+  onCompareRuns,
   onBack,
 }: {
   suiteId: string;
@@ -51,6 +53,8 @@ export function LocalRunDetailPage({
   /** The run shown beside this one; it lives in the URL. */
   compareRunId: string | null;
   onCompareChange: (runId: string | null) => void;
+  /** Opens a comparison with these runs as A and B (used to swap them). */
+  onCompareRuns: (aRunId: string, bRunId: string) => void;
   onBack: () => void;
 }) {
   const [actionError, setActionError] = useState<string | null>(null);
@@ -142,16 +146,25 @@ export function LocalRunDetailPage({
             <ArrowLeft className="size-3.5" />
             Runs
           </Button>
-          {logoName ? (
-            <HostChipLogo
-              logoSrc={resolveHostLogo({ name: logoName })}
-              name={clientLabel}
-              size="sm"
-            />
-          ) : null}
-          <span className="text-base font-semibold text-foreground">
-            {clientLabel}
-          </span>
+          {comparison ? (
+            <span className="flex items-center gap-1.5 text-base font-semibold text-foreground">
+              <GitCompare className="size-4 text-muted-foreground" aria-hidden />
+              Compare
+            </span>
+          ) : (
+            <>
+              {logoName ? (
+                <HostChipLogo
+                  logoSrc={resolveHostLogo({ name: logoName })}
+                  name={clientLabel}
+                  size="sm"
+                />
+              ) : null}
+              <span className="text-base font-semibold text-foreground">
+                {clientLabel}
+              </span>
+            </>
+          )}
           <Badge variant="outline" className="gap-1 text-xs">
             <Laptop className="size-3" aria-hidden />
             Local
@@ -159,7 +172,7 @@ export function LocalRunDetailPage({
         </div>
 
         <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
-          {comparableRuns.length > 0 ? (
+          {comparableRuns.length > 0 && !comparison ? (
             <div className="flex min-w-0 max-w-full items-center gap-1.5">
               <GitCompare className="size-3.5 text-muted-foreground" aria-hidden />
               <Select
@@ -208,12 +221,22 @@ export function LocalRunDetailPage({
             onClick={() => void handleDelete()}
           >
             <Trash2 className="size-3.5" aria-hidden />
-            {deleting ? "Deleting..." : comparison ? "Delete current run" : "Delete"}
+            {deleting ? "Deleting..." : comparison ? "Delete run A" : "Delete"}
           </Button>
         </div>
       </div>
 
       {actionError ? <p className="text-xs text-destructive">{actionError}</p> : null}
+
+      {comparison ? (
+        <LocalCompareRunCards
+          a={run}
+          b={comparison}
+          suiteRuns={siblingsQuery.data ?? []}
+          onSwap={() => onCompareRuns(comparison.id, run.id)}
+          onChangeB={onCompareChange}
+        />
+      ) : null}
 
       {compareQuery.error ? (
         <p role="alert" className="text-sm text-destructive">
