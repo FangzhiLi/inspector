@@ -80,12 +80,12 @@ export function G2OSessionFlow({ run }: { run: G2ORun }) {
   return (
     <div className="space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs text-muted-foreground">
-          {report
-            ? `TNT-LLM taxonomies by ${report.model} · ${report.method.llmLabeled} sessions labeled by the model, ${report.method.classifierLabeled} by the classifier · ${report.usage.calls} model calls`
-            : "Not analyzed yet. TNT-LLM summarizes each session, grows a taxonomy per column over minibatches, then labels every session."}
-        </p>
-        <Button size="sm" variant={report ? "outline" : "default"} disabled={running || run.status === "running"} onClick={analyze}>
+        {report ? null : (
+          <p className="text-xs text-muted-foreground">
+            Not analyzed yet. TNT-LLM summarizes each session, grows a taxonomy per column over minibatches, then labels every session.
+          </p>
+        )}
+        <Button size="sm" variant={report ? "outline" : "default"} className="ml-auto" disabled={running || run.status === "running"} onClick={analyze}>
           {running ? "Analyzing…" : report ? "Re-analyze" : "Analyze with TNT-LLM"}
         </Button>
       </div>
