@@ -131,6 +131,7 @@ import {
   CaseStepsPage,
   opensInStepsEditor,
 } from "../evaluate/case-steps/case-steps-page";
+import { openSavedCase } from "../evaluate/case-steps/open-saved-case";
 import { RunDecisionSummarySection } from "./run-decision-summary-section";
 import { EvalExportModal } from "./eval-export-modal";
 import { ExportTracesModal } from "./export-traces-modal";
@@ -2343,9 +2344,7 @@ export function SuiteIterationsView({
                     })
                   }
                   onDraftSaved={(newTestCaseId) =>
-                    navigation.toTestEdit(suite._id, newTestCaseId, {
-                      replace: true,
-                    })
+                    openSavedCase(navigation, suite._id, newTestCaseId)
                   }
                   checksPage={
                     !editingDisabled &&

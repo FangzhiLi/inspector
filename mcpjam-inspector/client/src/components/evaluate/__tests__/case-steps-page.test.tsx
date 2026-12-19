@@ -13,6 +13,7 @@ const state = vi.hoisted(() => ({
   cases: undefined as unknown,
   update: vi.fn(),
   create: vi.fn(),
+  createLocal: vi.fn(),
   ciOwned: false,
 }));
 const toast = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));
@@ -30,6 +31,12 @@ vi.mock("convex/react", () => ({
       : name === "testSuites:createTestCase"
         ? state.create
         : vi.fn(),
+}));
+vi.mock("../local-evals/use-local-eval-suites", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("../local-evals/use-local-eval-suites")
+  >()),
+  createLocalEvalCase: (args: unknown) => state.createLocal(args),
 }));
 vi.mock("@/hooks/use-actor-can-query", () => ({
   useActorCanQuery: () => true,
@@ -108,6 +115,7 @@ beforeEach(() => {
   state.cases = [storedCase];
   state.update = vi.fn().mockResolvedValue(null);
   state.create = vi.fn().mockResolvedValue("case-new");
+  state.createLocal = vi.fn().mockResolvedValue("lcase_new");
   state.ciOwned = false;
   toast.error.mockClear();
   toast.success.mockClear();
@@ -375,6 +383,34 @@ describe("CaseStepsPage for a New case", () => {
     expect(state.create).not.toHaveBeenCalled();
     expect(toast.error).toHaveBeenCalledWith(
       "Choose which tool should handle it, or that no tool should be called.",
+    );
+  });
+
+  it("returns a saved local case to the suite's test case list", async () => {
+    const props = renderPage({
+      suiteId: "lsuite_1",
+      testCaseId: "draft:prompt",
+      localCases: [],
+    });
+    const user = userEvent.setup();
+    await user.type(
+      screen.getByRole("textbox", { name: "What does the user ask?" }),
+      "List my workspaces",
+    );
+    await user.type(
+      screen.getByRole("textbox", { name: "Expected outcome" }),
+      "Lists them",
+    );
+    await user.click(screen.getByRole("button", { name: "Save case" }));
+    await waitFor(() =>
+      expect(props.navigation.toSuiteOverview).toHaveBeenCalledWith(
+        "lsuite_1",
+        "test-cases",
+      ),
+    );
+    expect(props.navigation.toTestEdit).not.toHaveBeenCalled();
+    expect(state.createLocal).toHaveBeenCalledWith(
+      expect.objectContaining({ suiteId: "lsuite_1" }),
     );
   });
 

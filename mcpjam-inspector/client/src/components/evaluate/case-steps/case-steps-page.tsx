@@ -33,6 +33,7 @@ import {
   NewCaseHeader,
 } from "./case-steps-header";
 import { caseStepsSuiteFacts } from "./case-steps-suite";
+import { openSavedCase } from "./open-saved-case";
 import { RecordPane } from "./record-pane";
 import { SessionDraftPage } from "./session-draft-page";
 import { recordingToDraft, setSessionCaseDraft } from "./session-draft-store";
@@ -270,7 +271,7 @@ function CasePage({
       const startedOn = `${suiteId}/${testCaseId}`;
       const result = await data.save();
       if (result.ok && result.testCaseId && here.current === startedOn)
-        navigation.toTestEdit(suiteId, result.testCaseId, { replace: true });
+        openSavedCase(navigation, suiteId, result.testCaseId);
     };
     return (
       <div
