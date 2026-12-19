@@ -1065,6 +1065,7 @@ export function SuiteDetailOverview({
                   pickable={canPickRuns}
                   showActions={showActions}
                   showAccounts={showAccounts}
+                  showCommit={!isLocalSuite}
                   hints={runsHealth && SUITE_COLUMN_HINTS}
                 />
                 <TableBody>
@@ -1084,6 +1085,7 @@ export function SuiteDetailOverview({
                         hostNamesById={hostNamesById}
                         showActions={showActions}
                         showAccounts={showAccounts}
+                        showCommit={!isLocalSuite}
                         onDelete={
                           isLocalEvalRunId(representative._id)
                             ? () => void deleteLocalRun(representative._id)

@@ -188,6 +188,16 @@ describe("SuiteDetailOverview — local results", () => {
     expect(screen.queryByText("No runs yet")).toBeNull();
   });
 
+  it("leaves the Commit column out of a local suite's Runs table", () => {
+    render("lsuite_math");
+    expect(screen.queryByRole("columnheader", { name: "Commit" })).toBeNull();
+  });
+
+  it("keeps the Commit column on a cloud suite", () => {
+    render("suite-1");
+    expect(screen.getByRole("columnheader", { name: "Commit" })).toBeTruthy();
+  });
+
   it("says when the latest results could not load", () => {
     vi.mocked(useLatestLocalRuns).mockReturnValue({
       runs: undefined,
