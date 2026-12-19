@@ -145,7 +145,7 @@ describe("local compare view", () => {
     expect(screen.getByText("Same calls in the same order")).toBeVisible();
   });
 
-  it("says which run lacks the trial instead of diffing nothing", () => {
+  it("says which run lacks the iteration instead of diffing nothing", () => {
     const retry = { ...addition, id: "addition-codex-t2", trial: 2 };
     render(
       <LocalEvalRunReport
@@ -155,8 +155,8 @@ describe("local compare view", () => {
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: /Addition/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Trial 2" }));
-    expect(screen.getByText("Run B has no trial 2")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Iteration 2" }));
+    expect(screen.getByText("Run B has no iteration 2")).toBeVisible();
     expect(screen.queryByText(/first difference|Same calls/)).toBeNull();
   });
 

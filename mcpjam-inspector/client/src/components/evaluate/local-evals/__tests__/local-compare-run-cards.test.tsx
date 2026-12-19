@@ -64,7 +64,7 @@ describe("LocalCompareRunCards", () => {
     expect(a.getByText("Codex · gpt-6.1-sol · L2")).toBeVisible();
     const b = within(screen.getByRole("group", { name: "Run B" }));
     expect(b.getByText("Claude Code · claude-opus-5-5 · L1")).toBeVisible();
-    expect(b.getByText(/3 trials · \$2\.13/)).toBeVisible();
+    expect(b.getByText(/3 iterations · \$2\.13/)).toBeVisible();
   });
 
   it("swaps A and B", () => {

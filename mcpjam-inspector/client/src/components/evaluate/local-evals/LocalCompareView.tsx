@@ -131,7 +131,7 @@ function StepDiff({
         : `Run ${left.entry ? "B" : "A"} has no`;
     return (
       <p className="rounded-lg border border-border bg-card px-3 py-2 text-xs text-muted-foreground">
-        {missing} trial {trial}
+        {missing} iteration {trial}
       </p>
     );
   }

@@ -68,7 +68,7 @@ function runFacts(run: CardRun): string {
   );
   return [
     new Date(run.createdAt).toLocaleString(),
-    `${run.trials} trial${run.trials === 1 ? "" : "s"}`,
+    `${run.trials} iteration${run.trials === 1 ? "" : "s"}`,
     costs.length > 0
       ? `$${costs.reduce((sum, cost) => sum + cost, 0).toFixed(2)}`
       : null,
