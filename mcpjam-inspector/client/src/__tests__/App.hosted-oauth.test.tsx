@@ -910,6 +910,7 @@ describe("App hosted OAuth callback handling", () => {
     clearHostedOAuthPendingState();
     clearScenarioSession();
     localStorage.clear();
+    localStorage.setItem("mcpjam-guest-display-name-v1", "Test Guest");
     sessionStorage.clear();
     window.history.replaceState({}, "", "/oauth-flow");
     mockOAuthFlowTabState.shouldThrow = true;
@@ -3808,6 +3809,26 @@ describe("App hosted OAuth callback handling", () => {
 
     expect(window.location.pathname).toBe("/login");
     expect(screen.queryByTestId("playground-tab")).not.toBeInTheDocument();
+  });
+
+  it("does not ask for a guest name on the sign-in or access-request routes", async () => {
+    for (const path of ["/login", "/access-requests/req_1"]) {
+      clearHostedOAuthPendingState();
+      clearScenarioSession();
+      localStorage.removeItem("mcpjam-guest-display-name-v1");
+      window.history.replaceState({}, "", path);
+      mockConvexAuthState.isAuthenticated = true;
+      mockWorkOsAuthState.user = null;
+      mockHostedShellGateState.value = "ready";
+      mockFreshGuestUser();
+
+      const { unmount } = render(<App />);
+      await waitFor(() => {
+        expect(screen.getByTestId("mcp-sidebar")).toBeInTheDocument();
+      });
+      expect(screen.queryByPlaceholderText("Your name")).not.toBeInTheDocument();
+      unmount();
+    }
   });
 
   it("leaves an owner opening a request email on the request instead of Home", async () => {

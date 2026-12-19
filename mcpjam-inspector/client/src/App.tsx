@@ -6121,8 +6121,13 @@ export default function App() {
     !isLoginInitiationRoute &&
     !isAccessRequestRoute &&
     !hasHostTemplateVerifyParam;
-  // First-run onboarding waits for the welcome page to take a guest's name.
-  const welcomeNameGateOpen = useWelcomeNameGateOpen();
+  // The welcome page stays off the sign-in and access-request routes, which a
+  // signed-out visitor must get straight through. First-run onboarding waits
+  // for it to take a guest's name.
+  const welcomeNameGateAllowed =
+    !isLoginInitiationRoute && !isAccessRequestRoute;
+  const welcomeNameGateOpen =
+    useWelcomeNameGateOpen() && welcomeNameGateAllowed;
   const shouldShowFirstRunOverlay =
     shouldKeepFirstRunOverlayOpen ||
     (shouldRouteToFirstRunOnboarding &&
@@ -7058,7 +7063,7 @@ export default function App() {
                   </FeedbackReporterProvider>
                 )}
               </HostedShellGate>
-              <WelcomeNameGate />
+              {welcomeNameGateAllowed ? <WelcomeNameGate /> : null}
               <FirstRunOnboardingOverlay
                 open={shouldShowFirstRunOverlay && !welcomeNameGateOpen}
                 skipWelcome={skipFirstRunWelcome}
