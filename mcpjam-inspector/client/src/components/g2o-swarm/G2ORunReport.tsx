@@ -5,7 +5,6 @@
  * flow and satisfaction x end-state outcome; Goals and Sessions list each.
  */
 import { useState, type ReactNode } from "react";
-import { Badge } from "@mcpjam/design-system/badge";
 import { Button } from "@mcpjam/design-system/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@mcpjam/design-system/tabs";
 import { G2ORescoreButton } from "./G2ORescoreButton";
@@ -20,7 +19,7 @@ import {
   plannedSessions,
   sessionFinished,
 } from "./g2o-run-status";
-import { HARNESS_LABELS, type G2ORun, type G2OSplit } from "./g2o-swarm-api";
+import { HARNESS_LABELS, type G2ORun } from "./g2o-swarm-api";
 
 type ReportTab = "summary" | "flow" | "goals" | "sessions";
 const isReportTab = (value: string): value is ReportTab =>
@@ -40,14 +39,12 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 function RunHeader({
   run,
   title,
-  split,
   onStop,
   onRescored,
   onRunAgain,
 }: {
   run: G2ORun;
   title: string;
-  split?: G2OSplit;
   onStop: () => void;
   onRescored: (id: string) => void;
   onRunAgain: () => void;
@@ -60,11 +57,6 @@ function RunHeader({
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="text-lg font-semibold">{title}</h2>
           <G2ORunStatusBadge status={run.status} />
-          {split ? (
-            <Badge variant={split === "main" ? "secondary" : "outline"}>
-              {split === "main" ? "main split" : `${split} (excluded from main)`}
-            </Badge>
-          ) : null}
         </div>
         <p className="text-sm text-muted-foreground">
           {new Date(run.createdAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })} ·{" "}
@@ -101,7 +93,6 @@ function RunHeader({
 export function G2ORunReport({
   run,
   title,
-  split,
   onStop,
   onRescored,
   onRunAgain,
@@ -109,7 +100,6 @@ export function G2ORunReport({
   run: G2ORun;
   /** The suite's dataset and environment. */
   title: string;
-  split?: G2OSplit;
   onStop: () => void;
   onRescored: (id: string) => void;
   onRunAgain: () => void;
@@ -125,7 +115,6 @@ export function G2ORunReport({
       <RunHeader
         run={run}
         title={title}
-        split={split}
         onStop={onStop}
         onRescored={onRescored}
         onRunAgain={onRunAgain}
@@ -149,7 +138,7 @@ export function G2ORunReport({
           if (isReportTab(value)) setTab(value);
         }}
       >
-        <TabsList>
+        <TabsList variant="line" aria-label="Run report">
           <TabsTrigger value="summary">Summary</TabsTrigger>
           <TabsTrigger value="flow">Flow</TabsTrigger>
           <TabsTrigger value="goals">Goals</TabsTrigger>

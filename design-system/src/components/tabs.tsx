@@ -16,19 +16,34 @@ function Tabs({
   );
 }
 
+/**
+ * `segmented` (default) is a pill-shaped control that skins restyle.
+ * `line` is a full-width strip of text tabs with an underline under the active
+ * one, for switching sections inside a page; it uses its own `data-slot`
+ * values so the skins' segmented-control rules leave it alone.
+ */
+type TabsListVariant = "segmented" | "line";
+
+const TabsListVariantContext = React.createContext<TabsListVariant>("segmented");
+
 function TabsList({
   className,
+  variant = "segmented",
   ...props
-}: React.ComponentProps<typeof TabsPrimitive.List>) {
+}: React.ComponentProps<typeof TabsPrimitive.List> & { variant?: TabsListVariant }) {
   return (
-    <TabsPrimitive.List
-      data-slot="tabs-list"
-      className={cn(
-        "bg-muted text-muted-foreground inline-flex h-9 w-fit items-center justify-center rounded-lg p-[3px]",
-        className,
-      )}
-      {...props}
-    />
+    <TabsListVariantContext.Provider value={variant}>
+      <TabsPrimitive.List
+        data-slot={variant === "line" ? "tabs-line-list" : "tabs-list"}
+        className={cn(
+          variant === "line"
+            ? "text-muted-foreground flex w-full items-end gap-6 border-b border-border"
+            : "bg-muted text-muted-foreground inline-flex h-9 w-fit items-center justify-center rounded-lg p-[3px]",
+          className,
+        )}
+        {...props}
+      />
+    </TabsListVariantContext.Provider>
   );
 }
 
@@ -36,6 +51,19 @@ function TabsTrigger({
   className,
   ...props
 }: React.ComponentProps<typeof TabsPrimitive.Trigger>) {
+  const variant = React.useContext(TabsListVariantContext);
+  if (variant === "line") {
+    return (
+      <TabsPrimitive.Trigger
+        data-slot="tabs-line-trigger"
+        className={cn(
+          "-mb-px inline-flex items-center gap-1.5 border-b-2 border-transparent px-0.5 pt-1 pb-2.5 text-sm font-medium whitespace-nowrap transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50 data-[state=active]:border-primary data-[state=active]:text-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+          className,
+        )}
+        {...props}
+      />
+    );
+  }
   return (
     <TabsPrimitive.Trigger
       data-slot="tabs-trigger"

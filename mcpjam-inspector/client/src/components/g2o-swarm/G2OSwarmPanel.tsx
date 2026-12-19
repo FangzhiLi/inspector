@@ -89,7 +89,6 @@ export function G2OSwarmPanel() {
               key={run.id}
               run={run}
               title={suiteTitle(suites, runSuite)}
-              split={suites.find((s) => s.id === runSuite)?.split}
               onStop={() => {
                 void stopRun(run.id);
               }}

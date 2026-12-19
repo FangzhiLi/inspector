@@ -292,7 +292,7 @@ it("defaults to pure local Antigravity mode when no API keys are configured", as
   });
 });
 
-it("displays split isolation badges, names the split on each card, and supports skipJudgeAndClassifier", async () => {
+it("names the split on each run card, not on the report, and supports skipJudgeAndClassifier", async () => {
   const user = userEvent.setup();
   let submitted: Partial<G2ORunConfig> | undefined;
   const authoredSuite = {
@@ -381,8 +381,9 @@ it("displays split isolation badges, names the split on each card, and supports 
   render(<G2OSwarmPanel />);
   const rail = within(await screen.findByRole("complementary", { name: "History" }));
   await user.click(await rail.findByRole("button", { name: /g2o-authored Visual · Excalidraw/ }));
-  expect(await screen.findByText("authored (excluded from main)")).toBeVisible();
-  // One history list, no split filter: each card names its split.
+  expect(await screen.findByRole("heading", { name: "g2o-authored Visual · Excalidraw" })).toBeVisible();
+  // One history list, no split filter, no split badge on the report: each card names its split.
+  expect(screen.queryByText(/excluded from main/)).toBeNull();
   expect(rail.queryByRole("button", { name: "authored" })).toBeNull();
   expect(rail.getByRole("button", { name: /workbench-linear/ })).toBeVisible();
   expect(rail.getByRole("button", { name: /g2o-authored Visual · Excalidraw.*· authored/ })).toBeVisible();
