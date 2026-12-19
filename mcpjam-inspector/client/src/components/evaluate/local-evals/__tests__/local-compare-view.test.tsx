@@ -82,7 +82,9 @@ const b: LocalEvalRun = {
     },
     { ...subtraction, harnessId: "claude-code" },
   ],
-  summaries: [{ ...summary, harnessId: "claude-code", passed: 1, passRate: 0.5 }],
+  summaries: [
+    { ...summary, harnessId: "claude-code", passed: 1, passRate: 0.5 },
+  ],
 };
 
 function renderCompare() {
@@ -101,7 +103,9 @@ describe("local compare view", () => {
   it("leaves out the per-client cards and the A/B legend", () => {
     renderCompare();
     expect(screen.queryByText("Harness comparison")).toBeNull();
-    expect(screen.queryByText("A is the current run, B the comparison.")).toBeNull();
+    expect(
+      screen.queryByText("A is the current run, B the comparison."),
+    ).toBeNull();
   });
 
   it("narrows the cases to a group", () => {
@@ -127,10 +131,11 @@ describe("local compare view", () => {
       screen.getByText("Calls aligned by step · first difference at step 2"),
     ).toBeVisible();
     const marked = screen.getAllByText(/^(add|subtract)$/);
-    expect(marked.map((node) => node.closest("[data-differs]")?.getAttribute("data-differs"))).toEqual([
-      "first",
-      "first",
-    ]);
+    expect(
+      marked.map((node) =>
+        node.closest("[data-differs]")?.getAttribute("data-differs"),
+      ),
+    ).toEqual(["first", "first"]);
     expect(screen.getAllByText("q=sum")).toHaveLength(2);
   });
 
@@ -138,5 +143,34 @@ describe("local compare view", () => {
     renderCompare();
     fireEvent.click(screen.getByRole("button", { name: /Subtraction/ }));
     expect(screen.getByText("Same calls in the same order")).toBeVisible();
+  });
+
+  it("says which run lacks the trial instead of diffing nothing", () => {
+    const retry = { ...addition, id: "addition-codex-t2", trial: 2 };
+    render(
+      <LocalEvalRunReport
+        run={{ ...a, trials: 2, results: [addition, retry, subtraction] }}
+        comparison={b}
+        onStop={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Addition/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Trial 2" }));
+    expect(screen.getByText("Run B has no trial 2")).toBeVisible();
+    expect(screen.queryByText(/first difference|Same calls/)).toBeNull();
+  });
+
+  it("names each verdict for screen readers", () => {
+    renderCompare();
+    expect(
+      screen.getByRole("button", { name: /Addition.*A passes.*B fails/ }),
+    ).toBeVisible();
+  });
+
+  it("tags the failure with the run it came from", () => {
+    renderCompare();
+    const header = screen.getByRole("button", { name: /Addition/ });
+    const reason = within(header).getByText("Wrong sum");
+    expect(reason.parentElement?.textContent).toMatch(/^B/);
   });
 });

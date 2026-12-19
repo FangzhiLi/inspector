@@ -65,7 +65,9 @@ function MetricCard({ metric }: { metric: CompareMetric }) {
         <div
           className={cn(
             "mt-0.5 text-xs",
-            metric.winner ? "font-medium text-foreground" : "text-muted-foreground",
+            metric.winner
+              ? "font-medium text-foreground"
+              : "text-muted-foreground",
           )}
         >
           {metric.delta}
@@ -75,27 +77,64 @@ function MetricCard({ metric }: { metric: CompareMetric }) {
   );
 }
 
-function sideMark(cells: readonly ReportCell[]): string {
+function sideMark(cells: readonly ReportCell[]): {
+  mark: string;
+  says: string;
+} {
   const ran = cells.filter((cell) => cell.result.verdict !== "not_run");
-  if (ran.length === 0) return "–";
-  if (ran.some((cell) => cell.result.verdict === "pending")) return "…";
-  return ran.every((cell) => cell.result.verdict === "pass") ? "✓" : "✗";
+  if (ran.length === 0) return { mark: "–", says: "not run" };
+  if (ran.some((cell) => cell.result.verdict === "pending")) {
+    return { mark: "…", says: "running" };
+  }
+  return ran.every((cell) => cell.result.verdict === "pass")
+    ? { mark: "✓", says: "passes" }
+    : { mark: "✗", says: "fails" };
+}
+
+function SideVerdict({
+  side,
+  cells,
+}: {
+  side: "A" | "B";
+  cells: readonly ReportCell[];
+}) {
+  const { mark, says } = sideMark(cells);
+  return (
+    <span className="flex shrink-0 items-center gap-1 text-sm">
+      <SideTag side={side} /> <span aria-hidden>{mark}</span>
+      <span className="sr-only">{says}</span>
+    </span>
+  );
 }
 
 function firstReason(cells: readonly ReportCell[]): string | undefined {
   return cells
     .flatMap((cell) => cell.result.trials)
-    .find((entry) => (entry.status !== "done" || !entry.passed) && entry.reasons[0])
-    ?.reasons[0];
+    .find(
+      (entry) => (entry.status !== "done" || !entry.passed) && entry.reasons[0],
+    )?.reasons[0];
 }
 
 function StepDiff({
   left,
   right,
+  trial,
 }: {
   left: { cell: ReportCell; entry?: LocalEvalCaseResult };
   right: { cell: ReportCell; entry?: LocalEvalCaseResult };
+  trial: number;
 }) {
+  if (!left.entry || !right.entry) {
+    const missing =
+      !left.entry && !right.entry
+        ? "Neither run has"
+        : `Run ${left.entry ? "B" : "A"} has no`;
+    return (
+      <p className="rounded-lg border border-border bg-card px-3 py-2 text-xs text-muted-foreground">
+        {missing} trial {trial}
+      </p>
+    );
+  }
   const { steps, firstDifference } = alignSteps(
     left.entry?.toolCalls ?? [],
     right.entry?.toolCalls ?? [],
@@ -108,9 +147,10 @@ function StepDiff({
             <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <SideTag side={column === 0 ? "A" : "B"} />
               <HarnessLabel harnessId={cell.harnessId} />
-              {entry ? null : <span>· no such trial</span>}
             </div>
-            {entry && (entry.status !== "done" || !entry.passed) && entry.reasons[0] ? (
+            {entry &&
+            (entry.status !== "done" || !entry.passed) &&
+            entry.reasons[0] ? (
               <p className="text-xs text-destructive">{entry.reasons[0]}</p>
             ) : null}
             {steps.length === 0 ? (
@@ -123,7 +163,11 @@ function StepDiff({
                     <li
                       key={index}
                       data-differs={
-                        index === firstDifference ? "first" : step.differs ? "yes" : undefined
+                        index === firstDifference
+                          ? "first"
+                          : step.differs
+                            ? "yes"
+                            : undefined
                       }
                       className={cn(
                         "flex gap-2 rounded px-1.5 py-0.5",
@@ -144,7 +188,10 @@ function StepDiff({
                             {call.name}
                           </span>
                           {call.args ? (
-                            <span className="text-muted-foreground"> {call.args}</span>
+                            <span className="text-muted-foreground">
+                              {" "}
+                              {call.args}
+                            </span>
                           ) : null}
                         </span>
                       ) : (
@@ -197,7 +244,12 @@ function OpenCase({
       ) : null}
       <div className="space-y-3 px-3">
         {pairs.map(([left, right]) => (
-          <StepDiff key={`${left.key}|${right.key}`} left={at(left)} right={at(right)} />
+          <StepDiff
+            key={`${left.key}|${right.key}`}
+            left={at(left)}
+            right={at(right)}
+            trial={trial}
+          />
         ))}
         <Button
           variant="ghost"
@@ -205,10 +257,14 @@ function OpenCase({
           aria-expanded={details || pairs.length === 0}
           onClick={() => setDetails((open) => !open)}
         >
-          {details || pairs.length === 0 ? "Hide replies and checks" : "Show replies and checks"}
+          {details || pairs.length === 0
+            ? "Hide replies and checks"
+            : "Show replies and checks"}
         </Button>
       </div>
-      {details || pairs.length === 0 ? <CaseComparisonDetail cells={cells} /> : null}
+      {details || pairs.length === 0 ? (
+        <CaseComparisonDetail cells={cells} />
+      ) : null}
     </div>
   );
 }
@@ -229,7 +285,13 @@ function CaseCard({
     row.cells.filter((cell) => cell.key.startsWith(`${runId}:`));
   const aCells = side(aRunId);
   const bCells = side(bRunId);
-  const reason = firstReason([...aCells, ...bCells]);
+  const aReason = firstReason(aCells);
+  const bReason = firstReason(bCells);
+  const reason: { side: "A" | "B"; text: string } | undefined = aReason
+    ? { side: "A", text: aReason }
+    : bReason
+      ? { side: "B", text: bReason }
+      : undefined;
   return (
     <li className="overflow-hidden rounded-lg border border-border bg-card text-card-foreground">
       <button
@@ -239,19 +301,26 @@ function CaseCard({
         className="flex w-full items-center gap-3 px-3 py-2.5 text-left hover:bg-muted/40"
       >
         {open ? (
-          <ChevronDown className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+          <ChevronDown
+            className="size-4 shrink-0 text-muted-foreground"
+            aria-hidden
+          />
         ) : (
-          <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+          <ChevronRight
+            className="size-4 shrink-0 text-muted-foreground"
+            aria-hidden
+          />
         )}
-        <span className="shrink-0 font-mono text-sm font-semibold">{row.caseTitle}</span>
-        <span className="flex shrink-0 items-center gap-1 text-sm">
-          <SideTag side="A" /> {sideMark(aCells)}
+        <span className="shrink-0 font-mono text-sm font-semibold">
+          {row.caseTitle}
         </span>
-        <span className="flex shrink-0 items-center gap-1 text-sm">
-          <SideTag side="B" /> {sideMark(bCells)}
-        </span>
+        <SideVerdict side="A" cells={aCells} />
+        <SideVerdict side="B" cells={bCells} />
         {reason ? (
-          <span className="min-w-0 truncate text-sm text-destructive">{reason}</span>
+          <span className="flex min-w-0 items-center gap-1.5 text-sm">
+            <SideTag side={reason.side} />
+            <span className="truncate text-destructive">{reason.text}</span>
+          </span>
         ) : null}
       </button>
       {open ? (
@@ -273,13 +342,17 @@ export function LocalCompareView({
   trials: number;
 }) {
   const [group, setGroup] = useState<CompareGroup>("all");
-  const groupOf = new Map(rows.map((row) => [row.key, compareGroupOf(row, a.id, b.id)]));
+  const groupOf = new Map(
+    rows.map((row) => [row.key, compareGroupOf(row, a.id, b.id)]),
+  );
   const count = (value: CompareGroup) =>
     value === "all"
       ? rows.length
       : rows.filter((row) => groupOf.get(row.key) === value).length;
   const shown =
-    group === "all" ? rows : rows.filter((row) => groupOf.get(row.key) === group);
+    group === "all"
+      ? rows
+      : rows.filter((row) => groupOf.get(row.key) === group);
   return (
     <section className="space-y-4" aria-label="Compare">
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

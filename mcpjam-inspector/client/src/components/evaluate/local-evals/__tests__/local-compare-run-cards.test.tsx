@@ -86,4 +86,25 @@ describe("LocalCompareRunCards", () => {
     const a = within(screen.getByRole("group", { name: "Run A" }));
     expect(a.getByText(/Running 2\/6/)).toBeVisible();
   });
+
+  it("shows each run's servers and why a run failed", () => {
+    render(
+      <LocalCompareRunCards
+        a={{ ...newer, serverNames: ["excalidraw"] }}
+        b={{
+          ...older,
+          status: "errored",
+          error: "Claude Code failed to start",
+        }}
+        suiteRuns={suiteRuns}
+        onSwap={vi.fn()}
+        onChangeB={vi.fn()}
+      />,
+    );
+    const a = within(screen.getByRole("group", { name: "Run A" }));
+    expect(a.getByText("servers: excalidraw · policy: approve")).toBeVisible();
+    const b = within(screen.getByRole("group", { name: "Run B" }));
+    expect(b.getByText("no MCP servers · policy: approve")).toBeVisible();
+    expect(b.getByText("Claude Code failed to start")).toBeVisible();
+  });
 });

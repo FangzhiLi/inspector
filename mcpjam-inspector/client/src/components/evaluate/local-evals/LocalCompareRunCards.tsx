@@ -16,7 +16,10 @@ import {
 import { HostChipLogo } from "@/components/hosts/host-chip";
 import { resolveHostLogo } from "@/lib/host-logo";
 import type { LocalEvalRun } from "./local-evals-api";
-import { harnessDisplayName, harnessLogoName } from "./suite-local-harness-prefs";
+import {
+  harnessDisplayName,
+  harnessLogoName,
+} from "./suite-local-harness-prefs";
 import { SideTag } from "./LocalCompareView";
 
 const SINGLE_RUN = "__single__";
@@ -29,19 +32,34 @@ type CardRun = Pick<
 
 /** L1 is the suite's oldest run, as in the runs table. */
 function runNumber(run: CardRun, suiteRuns: readonly CardRun[]) {
-  const older = suiteRuns.filter((other) => other.createdAt < run.createdAt).length;
+  const older = suiteRuns.filter(
+    (other) => other.createdAt < run.createdAt,
+  ).length;
   return `L${older + 1}`;
 }
 
-export function runTitle(
-  run: CardRun,
-  suiteRuns: readonly CardRun[],
-): string {
+export function runTitle(run: CardRun, suiteRuns: readonly CardRun[]): string {
   const clients = run.harnesses.map((id) => harnessDisplayName(id)).join(" + ");
   const models = [
-    ...new Set(run.summaries.flatMap((item) => (item.model ? [item.model] : []))),
+    ...new Set(
+      run.summaries.flatMap((item) => (item.model ? [item.model] : [])),
+    ),
   ].join(", ");
-  return [clients, models, runNumber(run, suiteRuns)].filter(Boolean).join(" · ");
+  return [clients, models, runNumber(run, suiteRuns)]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+/** A compared run: the cards also say what it ran with and why it failed. */
+type ComparedRun = CardRun &
+  Pick<LocalEvalRun, "serverNames" | "permissionPolicy" | "error">;
+
+function runSetup(run: ComparedRun): string {
+  const servers =
+    run.serverNames.length > 0
+      ? `servers: ${run.serverNames.join(", ")}`
+      : "no MCP servers";
+  return `${servers} · policy: ${run.permissionPolicy ?? "approve"}`;
 }
 
 function runFacts(run: CardRun): string {
@@ -51,7 +69,9 @@ function runFacts(run: CardRun): string {
   return [
     new Date(run.createdAt).toLocaleString(),
     `${run.trials} trial${run.trials === 1 ? "" : "s"}`,
-    costs.length > 0 ? `$${costs.reduce((sum, cost) => sum + cost, 0).toFixed(2)}` : null,
+    costs.length > 0
+      ? `$${costs.reduce((sum, cost) => sum + cost, 0).toFixed(2)}`
+      : null,
     run.status === "done" ? null : run.phase || run.status,
   ]
     .filter(Boolean)
@@ -65,7 +85,7 @@ function RunCard({
   children,
 }: {
   side: "A" | "B";
-  run: CardRun;
+  run: ComparedRun;
   suiteRuns: readonly CardRun[];
   children?: ReactNode;
 }) {
@@ -97,7 +117,15 @@ function RunCard({
             {runTitle(run, suiteRuns)}
           </span>
         </div>
-        <div className="truncate text-xs text-muted-foreground">{runFacts(run)}</div>
+        <div className="truncate text-xs text-muted-foreground">
+          {runFacts(run)}
+        </div>
+        <div className="truncate text-xs text-muted-foreground">
+          {runSetup(run)}
+        </div>
+        {run.error ? (
+          <p className="text-xs text-destructive">{run.error}</p>
+        ) : null}
       </div>
       {children}
     </div>
@@ -111,8 +139,8 @@ export function LocalCompareRunCards({
   onSwap,
   onChangeB,
 }: {
-  a: CardRun;
-  b: CardRun;
+  a: ComparedRun;
+  b: ComparedRun;
   suiteRuns: readonly CardRun[];
   onSwap: () => void;
   /** Another run to compare with, or null to leave compare. */
@@ -135,7 +163,9 @@ export function LocalCompareRunCards({
         {/* No value: the trigger reads "Change run", not B's title again. */}
         <Select
           value=""
-          onValueChange={(value) => onChangeB(value === SINGLE_RUN ? null : value)}
+          onValueChange={(value) =>
+            onChangeB(value === SINGLE_RUN ? null : value)
+          }
         >
           <SelectTrigger
             size="sm"

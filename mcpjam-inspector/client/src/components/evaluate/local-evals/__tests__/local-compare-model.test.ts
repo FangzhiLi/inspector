@@ -195,6 +195,13 @@ describe("compareMetrics", () => {
       null,
     ]);
   });
+
+  it("names no leader for cases passed while a run is running", () => {
+    const a = { ...run("leval_a", [result("add", true)]), status: "running" as const };
+    const b = run("leval_b", [result("add", false)]);
+    const cases = compareMetrics(a, b)[0];
+    expect([cases.delta, cases.winner]).toEqual([null, null]);
+  });
 });
 
 describe("formatArgs", () => {

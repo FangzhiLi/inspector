@@ -103,8 +103,11 @@ export function compareMetrics(
   const left = runMetrics(a);
   const right = runMetrics(b);
   const points = Math.round((left.rate - right.rate) * 100);
-  const cases: Delta =
-    points === 0
+  // A run still going has pending cases, so its rate isn't final yet.
+  const settled = a.status !== "running" && b.status !== "running";
+  const cases: Delta = !settled
+    ? { delta: null, winner: null }
+    : points === 0
       ? { delta: "Tied", winner: null }
       : {
           delta: `${points > 0 ? "A" : "B"} +${Math.abs(points)} pts`,
