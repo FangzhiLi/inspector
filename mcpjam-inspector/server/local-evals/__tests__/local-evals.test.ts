@@ -684,6 +684,25 @@ describe("local eval suite store and multi-harness runner", () => {
     expect(loadLocalEvalRun(run.id)).not.toHaveProperty("onTrace");
   });
 
+  it("stamps when each agent run started and finished", async () => {
+    const before = Date.now();
+    const run = startLocalEvalRun(
+      {
+        ...searchHarness,
+        inlineSuite: {
+          id: "timing-check",
+          name: "Timing check",
+          cases: [{ id: "case", title: "Add", prompt: "Compute 17 + 25" }],
+        },
+      },
+      { connect: (request) => new MockHarnessConnection(request, false) },
+    );
+    await vi.waitFor(() => expect(run.status).toBe("done"));
+    const [result] = loadLocalEvalRun(run.id)!.results;
+    expect(result.startedAt).toBeGreaterThanOrEqual(before);
+    expect(result.finishedAt).toBeGreaterThanOrEqual(result.startedAt!);
+  });
+
   it("executes inlineSuite from existing Evaluate suites and enforces zero-tool negative cases", async () => {
     const started = startLocalEvalRun(
       {

@@ -103,6 +103,9 @@ export type LocalEvalCaseResult = {
     cachedReadTokens: number;
   };
   latencyMs: number;
+  /** Epoch ms when the agent run started and when it ended (absent while queued). */
+  startedAt?: number;
+  finishedAt?: number;
   error?: string;
 };
 
