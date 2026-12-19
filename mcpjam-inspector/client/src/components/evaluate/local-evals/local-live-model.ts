@@ -149,8 +149,10 @@ function buildLane(
     total: results.length,
     passed,
     failed,
+    // The same count as the run summary, so the lane and the Runs table agree.
     tokens: results.reduce(
-      (sum, r) => sum + r.usage.inputTokens + r.usage.outputTokens,
+      (sum, { usage }) =>
+        sum + (usage.totalTokens ?? usage.inputTokens + usage.outputTokens),
       0,
     ),
     elapsedMs: Math.max(

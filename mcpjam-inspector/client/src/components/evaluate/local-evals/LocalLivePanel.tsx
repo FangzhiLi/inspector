@@ -9,7 +9,12 @@ import { Button } from "@mcpjam/design-system/button";
 import { cn } from "@mcpjam/design-system/cn";
 import { useTick } from "@/hooks/use-tick";
 import { stopLocalEvalRun, type LocalEvalRunSummary } from "./local-evals-api";
-import { LANE_GRID, LocalLiveLane, formatClock } from "./LocalLiveLane";
+import {
+  CellLegend,
+  LANE_GRID,
+  LocalLiveLane,
+  formatClock,
+} from "./LocalLiveLane";
 import {
   buildLiveLanes,
   type LiveLane,
@@ -201,6 +206,7 @@ export function LocalLivePanel({
                 onSelect={() => setPicked(keyOf(lane))}
               />
             ))}
+            <CellLegend />
           </div>
         </div>
         <LaneLog

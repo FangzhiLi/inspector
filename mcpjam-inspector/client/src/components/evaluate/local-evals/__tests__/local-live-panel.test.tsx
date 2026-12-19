@@ -134,6 +134,7 @@ describe("LocalLivePanel", () => {
     const claude = screen.getByRole("button", { name: /^Claude Code/ });
     expect(claude).toHaveTextContent("Done");
     expect(screen.getByText(/^3 \/ 4 done · 1:0\d$/)).toBeInTheDocument();
+    expect(screen.getByText("errored")).toBeInTheDocument();
   });
 
   it("shows the picked lane's log", async () => {
