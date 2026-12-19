@@ -11,13 +11,13 @@ import {
 } from "./local-compare-model";
 import type { ReportRow } from "./local-run-report";
 
-const GROUP_LABELS: Record<CompareGroup, string> = {
-  all: "All cases",
-  onlyA: "Only A passes",
-  onlyB: "Only B passes",
-  bothFail: "Both fail",
-  bothPass: "Both pass",
-};
+const GROUPS: readonly { value: CompareGroup; label: string }[] = [
+  { value: "all", label: "All cases" },
+  { value: "onlyA", label: "Only A passes" },
+  { value: "onlyB", label: "Only B passes" },
+  { value: "bothFail", label: "Both fail" },
+  { value: "bothPass", label: "Both pass" },
+];
 
 export function LocalCompareSummary({
   a,
@@ -67,7 +67,7 @@ export function LocalCompareSummary({
         ))}
       </div>
       <div className="flex flex-wrap items-center gap-1.5">
-        {(Object.keys(GROUP_LABELS) as CompareGroup[]).map((value) => (
+        {GROUPS.map(({ value, label }) => (
           <Button
             key={value}
             size="sm"
@@ -75,7 +75,7 @@ export function LocalCompareSummary({
             aria-pressed={group === value}
             onClick={() => onGroupChange(value)}
           >
-            {GROUP_LABELS[value]} · {counts[value]}
+            {label} · {counts[value]}
           </Button>
         ))}
       </div>

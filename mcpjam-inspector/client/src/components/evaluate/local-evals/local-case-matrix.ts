@@ -23,11 +23,13 @@ export type CaseClientRow = {
   cells: CaseTrials[];
 };
 
-/** One run per client: its newest run that is no longer running. */
-export function latestFinishedRunPerHarness(
-  runs: readonly LocalEvalRunSummary[],
-): LocalEvalRunSummary[] {
-  const latest = new Map<AgentCliId, LocalEvalRunSummary>();
+/** Each client's newest run that is no longer running. */
+function latestFinishedByHarness<
+  R extends Pick<LocalEvalRun, "status" | "harnesses" | "createdAt">,
+>(
+  runs: readonly R[],
+): Map<AgentCliId, R> {
+  const latest = new Map<AgentCliId, R>();
   for (const run of runs) {
     if (run.status === "running") continue;
     for (const harnessId of run.harnesses) {
@@ -37,7 +39,14 @@ export function latestFinishedRunPerHarness(
       }
     }
   }
-  return [...new Set(latest.values())];
+  return latest;
+}
+
+/** The runs holding some client's newest finished results, each once. */
+export function latestFinishedRunPerHarness(
+  runs: readonly LocalEvalRunSummary[],
+): LocalEvalRunSummary[] {
+  return [...new Set(latestFinishedByHarness(runs).values())];
 }
 
 /** The suite's current cases are the rows; results match by case id. */
@@ -45,12 +54,9 @@ export function buildCaseClientMatrix(
   cases: readonly { caseId: string; title: string }[],
   runs: readonly LocalEvalRun[],
 ): { columns: CaseClientColumn[]; rows: CaseClientRow[] } {
-  const columns = runs.flatMap((run) =>
-    run.harnesses.map((harnessId) => ({
-      harnessId,
-      runId: run.id,
-      trials: run.trials,
-    })),
+  // A run with several clients may be newest for only some of them.
+  const columns = [...latestFinishedByHarness(runs)].map(
+    ([harnessId, run]) => ({ harnessId, runId: run.id, trials: run.trials }),
   );
   const entries = new Map<string, LocalEvalCaseResult[]>();
   for (const run of runs) {

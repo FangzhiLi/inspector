@@ -87,6 +87,32 @@ describe("latestFinishedRunPerHarness", () => {
 });
 
 describe("buildCaseClientMatrix", () => {
+  it("gives each client one column from its newest run", () => {
+    const both: LocalEvalRun = {
+      ...run("both", "claude-code", [
+        result("add", "claude-code", 1, false),
+        result("add", "codex", 1, true),
+      ]),
+      harnesses: ["claude-code", "codex"],
+      createdAt: 1,
+    };
+    const claudeOnly: LocalEvalRun = {
+      ...run("claude_new", "claude-code", [
+        result("add", "claude-code", 1, true),
+      ]),
+      createdAt: 2,
+    };
+    const { columns, rows } = buildCaseClientMatrix(
+      [{ caseId: "add", title: "Add" }],
+      [both, claudeOnly],
+    );
+    expect(columns.map((c) => `${c.harnessId}:${c.runId}`)).toEqual([
+      "claude-code:claude_new",
+      "codex:both",
+    ]);
+    expect(rows[0].cells.map((cell) => cell.verdict)).toEqual(["pass", "pass"]);
+  });
+
   const cases = [
     { caseId: "add", title: "Add" },
     { caseId: "sub", title: "Subtract" },

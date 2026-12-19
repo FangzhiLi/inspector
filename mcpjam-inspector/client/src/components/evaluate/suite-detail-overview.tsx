@@ -535,9 +535,12 @@ export function SuiteDetailOverview({
   );
 
   const testCaseRows = useMemo(() => buildSuiteTestCaseRows(cases), [cases]);
-  const latestLocalRuns = useLatestLocalRuns(localRuns);
+  // Cloud suites can hold local runs too; they keep their own page.
+  const isLocalSuite = isLocalEvalSuiteId(suite._id);
+  const latestLocal = useLatestLocalRuns(isLocalSuite ? localRuns : []);
   const runPicks = useRunPicks();
-  const canPickRuns = Boolean(onCompareRuns) && localRuns.length > 1;
+  const canPickRuns =
+    isLocalSuite && Boolean(onCompareRuns) && localRuns.length > 1;
 
   const isEnvironmentSuite = (suite.environmentIds?.length ?? 0) > 0;
   // An environment suite's servers are its environments' (a group, or pinned
@@ -1235,10 +1238,14 @@ export function SuiteDetailOverview({
               </DropdownMenu>
             ) : null}
           </div>
-          {latestLocalRuns?.length ? (
+          {latestLocal.error ? (
+            <p role="alert" className="px-4 py-2 text-sm text-destructive">
+              Couldn't load results by client. {latestLocal.error}
+            </p>
+          ) : latestLocal.runs?.length ? (
             <LocalCaseClientTable
               cases={testCaseRows}
-              runs={latestLocalRuns}
+              runs={latestLocal.runs}
               onOpenRun={onRunClick}
             />
           ) : null}

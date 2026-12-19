@@ -17,13 +17,14 @@ const loadRuns = (key: string, signal: AbortSignal) =>
   );
 
 /** Each client's latest finished run of a suite, with its results. */
-export function useLatestLocalRuns(
-  runs: readonly LocalEvalRunSummary[],
-): LocalEvalRun[] | undefined {
+export function useLatestLocalRuns(runs: readonly LocalEvalRunSummary[]): {
+  runs: LocalEvalRun[] | undefined;
+  error: string | null;
+} {
   const ids = latestFinishedRunPerHarness(runs).map((run) => run.id);
   const query = useG2OQuery(
     ids.length > 0 ? `${PREFIX}${ids.join(",")}` : null,
     loadRuns,
   );
-  return query.data ?? undefined;
+  return { runs: query.data ?? undefined, error: query.error };
 }
