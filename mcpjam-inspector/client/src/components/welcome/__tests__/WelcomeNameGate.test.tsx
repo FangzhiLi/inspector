@@ -1,0 +1,98 @@
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const mockUseAuth = vi.fn();
+
+vi.mock("@workos-inc/authkit-react", () => ({
+  useAuth: (...args: unknown[]) => mockUseAuth(...args),
+}));
+
+vi.mock("@/stores/preferences/preferences-provider", () => ({
+  usePreferencesStore: (select: (s: { themeMode: string }) => unknown) =>
+    select({ themeMode: "light" }),
+}));
+
+type Gate = typeof import("../WelcomeNameGate");
+type Store = typeof import("@/lib/guest-display-name");
+
+async function load(): Promise<{ gate: Gate; store: Store }> {
+  vi.resetModules();
+  const store = await import("@/lib/guest-display-name");
+  const gate = await import("../WelcomeNameGate");
+  return { gate, store };
+}
+
+describe("WelcomeNameGate", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    mockUseAuth.mockReturnValue({ user: null, isLoading: false });
+  });
+
+  it("welcomes a guest with no name and keeps Continue disabled for blank input", async () => {
+    const { gate } = await load();
+    render(<gate.WelcomeNameGate />);
+    expect(screen.getByText("Welcome to MCPJam")).toBeTruthy();
+    expect(screen.getByText("What should we call you?")).toBeTruthy();
+    const button = screen.getByRole("button", { name: "Continue" });
+    expect((button as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(screen.getByPlaceholderText("Your name"), {
+      target: { value: "   " },
+    });
+    expect((button as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("saves the name on Enter and gets out of the way", async () => {
+    const { gate, store } = await load();
+    render(<gate.WelcomeNameGate />);
+    const input = screen.getByPlaceholderText("Your name");
+    fireEvent.change(input, { target: { value: "Isa Hu" } });
+    fireEvent.submit(input.closest("form")!);
+    expect(screen.queryByText("Welcome to MCPJam")).toBeNull();
+    expect(store.readGuestDisplayName()).toBe("Isa Hu");
+  });
+
+  it("stays hidden for a signed-in user", async () => {
+    mockUseAuth.mockReturnValue({ user: { id: "u1" }, isLoading: false });
+    const { gate } = await load();
+    const { container } = render(<gate.WelcomeNameGate />);
+    expect(container.innerHTML).toBe("");
+  });
+
+  it("stays hidden while sign-in is still resolving", async () => {
+    mockUseAuth.mockReturnValue({ user: null, isLoading: true });
+    const { gate } = await load();
+    const { container } = render(<gate.WelcomeNameGate />);
+    expect(container.innerHTML).toBe("");
+  });
+
+  it("stays hidden for a guest who already gave a name", async () => {
+    localStorage.setItem("mcpjam-guest-display-name-v1", "Isa Hu");
+    const { gate } = await load();
+    const { container } = render(<gate.WelcomeNameGate />);
+    expect(container.innerHTML).toBe("");
+  });
+
+  it("Change name prefills the current name, and Cancel keeps it", async () => {
+    localStorage.setItem("mcpjam-guest-display-name-v1", "Isa Hu");
+    const { gate, store } = await load();
+    render(<gate.WelcomeNameGate />);
+    act(() => store.startEditingGuestDisplayName());
+    const input = screen.getByPlaceholderText("Your name") as HTMLInputElement;
+    expect(input.value).toBe("Isa Hu");
+    fireEvent.change(input, { target: { value: "Someone else" } });
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByText("Welcome to MCPJam")).toBeNull();
+    expect(store.readGuestDisplayName()).toBe("Isa Hu");
+  });
+
+  it("Escape cancels a name change", async () => {
+    localStorage.setItem("mcpjam-guest-display-name-v1", "Isa Hu");
+    const { gate, store } = await load();
+    render(<gate.WelcomeNameGate />);
+    act(() => store.startEditingGuestDisplayName());
+    fireEvent.keyDown(screen.getByPlaceholderText("Your name"), {
+      key: "Escape",
+    });
+    expect(screen.queryByText("Welcome to MCPJam")).toBeNull();
+  });
+});

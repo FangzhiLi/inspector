@@ -621,6 +621,8 @@ describe("App hosted OAuth callback handling", () => {
         completedAt: Date.now(),
       }),
     );
+    // A returning guest: the welcome page has already taken their name.
+    localStorage.setItem("mcpjam-guest-display-name-v1", "Test Guest");
     sessionStorage.clear();
     vi.stubGlobal("__APP_VERSION__", "test");
     window.history.replaceState({}, "", "/oauth/callback?code=oauth-code");

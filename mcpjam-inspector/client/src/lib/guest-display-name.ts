@@ -19,6 +19,7 @@ export interface GuestDisplayNameState {
 }
 
 const listeners = new Set<() => void>();
+/** Set only when storage refused the write. */
 let memoryName: string | null = null;
 let editing = false;
 let snapshot: GuestDisplayNameState | null = null;
@@ -33,11 +34,10 @@ function readStoredName(): string | null {
 }
 
 export function readGuestDisplayName(): string | null {
-  return memoryName ?? readStoredName();
+  return readStoredName() ?? memoryName;
 }
 
 function emit() {
-  snapshot = null;
   listeners.forEach((listener) => listener());
 }
 
@@ -54,8 +54,7 @@ function writeStoredName(name: string): boolean {
 export function saveGuestDisplayName(name: string): void {
   const trimmed = name.trim();
   if (!trimmed) return;
-  memoryName = trimmed;
-  writeStoredName(trimmed);
+  memoryName = writeStoredName(trimmed) ? null : trimmed;
   editing = false;
   emit();
 }
@@ -72,13 +71,19 @@ export function stopEditingGuestDisplayName(): void {
 
 function subscribe(listener: () => void) {
   listeners.add(listener);
+  // Another tab saving a name fires `storage` here.
+  window.addEventListener("storage", listener);
   return () => {
     listeners.delete(listener);
+    window.removeEventListener("storage", listener);
   };
 }
 
 function getSnapshot(): GuestDisplayNameState {
-  snapshot ??= { name: readGuestDisplayName(), isEditing: editing };
+  const name = readGuestDisplayName();
+  if (snapshot?.name !== name || snapshot.isEditing !== editing) {
+    snapshot = { name, isEditing: editing };
+  }
   return snapshot;
 }
 

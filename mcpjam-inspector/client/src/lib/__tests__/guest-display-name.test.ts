@@ -60,6 +60,17 @@ describe("guest display name", () => {
     expect(result.current.name).toBe("Isa Hu");
   });
 
+  it("picks up a name another tab stored", async () => {
+    const store = await loadStore();
+    const { result } = renderHook(() => store.useGuestDisplayName());
+    expect(result.current.name).toBeNull();
+    localStorage.setItem(STORAGE_KEY, "Isa Hu");
+    act(() => {
+      window.dispatchEvent(new StorageEvent("storage", { key: STORAGE_KEY }));
+    });
+    expect(result.current.name).toBe("Isa Hu");
+  });
+
   it("keeps the name for the session when storage refuses it", async () => {
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
       throw new Error("QuotaExceededError");

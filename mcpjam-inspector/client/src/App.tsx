@@ -154,6 +154,7 @@ import {
   useSidebar,
 } from "./components/ui/sidebar";
 import { SidebarAutoCollapse } from "./components/sidebar/sidebar-auto-collapse";
+import { WelcomeNameGate } from "./components/welcome/WelcomeNameGate";
 import { AgentSidePanelMount } from "./components/mcpjam-agent/AgentSidePanelMount";
 import { AppChromePanel } from "@/components/app-chrome-panel";
 import {
@@ -6725,6 +6726,7 @@ export default function App() {
           (Playground, Evaluate, OAuth Debugger, Swarms) collapse the sidebar
           to its icon rail; navigating back out of them expands it again. */}
         <SidebarAutoCollapse activeTab={activeTab} />
+        <WelcomeNameGate />
         <AppChromeSidebar
           hidden={playgroundOnboarding || settingsShellActive}
           onNavigate={handleNavigate}
