@@ -17,8 +17,9 @@ const CELL: Record<LiveCellState, string> = {
   passed: "bg-success text-success-foreground",
   failed: "bg-destructive text-destructive-foreground",
   errored: "bg-destructive text-destructive-foreground",
-  // Outlined, so it never reads as a filled failure in skins where both are warm.
-  running: "border-2 border-primary bg-primary/15 motion-safe:animate-pulse",
+  // Gray and outlined: in progress, never mistaken for a result.
+  running:
+    "border-2 border-muted-foreground/60 bg-muted motion-safe:animate-pulse",
   queued: "border border-border bg-card",
 };
 
@@ -125,8 +126,7 @@ export function LocalLiveLane({
         <span
           className={cn(
             "font-medium",
-            lane.status === "running" ? "text-primary" : "text-foreground",
-            lane.status === "done" && "text-success",
+            lane.status === "done" ? "text-success" : "text-foreground",
           )}
         >
           {now.main}

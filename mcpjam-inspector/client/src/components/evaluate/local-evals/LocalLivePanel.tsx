@@ -27,7 +27,7 @@ const TONE: Record<LiveLogLine["tone"], string> = {
   info: "text-muted-foreground",
   pass: "text-success",
   fail: "text-destructive",
-  running: "text-primary",
+  running: "text-muted-foreground",
 };
 
 const timeOf = (at: number | null) =>
