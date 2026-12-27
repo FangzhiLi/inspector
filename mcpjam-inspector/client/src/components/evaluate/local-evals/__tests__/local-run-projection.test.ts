@@ -59,6 +59,7 @@ describe("projectLocalRuns", () => {
         }),
         makeSummary({
           id: "leval_older",
+          launchGroupId: "launch_1",
           createdAt: 1_000,
           harnesses: ["copilot"],
         }),
@@ -74,6 +75,9 @@ describe("projectLocalRuns", () => {
     expect(projected[0]?.projectRow.suiteName).toBe("Renamed Suite");
 
     expect(projected[1]?.projectRow.name).toBe("L1");
+    // Suite Health groups agents launched together; the Runs table does not.
+    expect(projected[1]?.projectRow.launchGroupId).toBe("launch_1");
+    expect(projected[1]?.projectRow.runGroupId).toBeUndefined();
     expect(projected[1]?.historyRow.client).toBe("Copilot");
     expect(projected[1]?.historyRow.models).toEqual(["claude-sonnet-5.5"]);
     expect(projected[1]?.historyRow.passRate).toBe(100);

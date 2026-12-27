@@ -35,7 +35,7 @@ export type SuiteHistoryLaunch = {
 };
 
 /**
- * The dashboard's rule (`buildSuiteHealth`): first keep the runs that count (no
+ * The dashboard's rule (`buildSuiteHealthPoints`): first keep the runs that count (no
  * "rerun failed cases" rerun, no inconclusive run, only what the filters
  * match); the launch is off the trend while any of those is still running.
  * Only scored trials count.

@@ -129,6 +129,8 @@ export const PROJECT_RUNS_PAGE_SIZE = 20;
 export interface ProjectRunRow {
   runSummary?: EvalSuiteRunListItem;
   runGroupId?: string | null;
+  /** Local runs only: agents launched together, listed as separate runs. */
+  launchGroupId?: string;
   serverNames?: string[];
   client?: EvalSuiteRun["client"] | null;
   namedHostId?: string | null;
@@ -956,7 +958,7 @@ export function ProjectRunsTable({
             );
           })}
           partial={
-            status !== "Exhausted" ||
+            (shouldQueryConvex && status !== "Exhausted") ||
             rows.some((row) => !history.details.has(row._id))
           }
           failed={history.errorCount > 0}
