@@ -63,8 +63,8 @@ export function describeHealthPoint(point: SuiteHealthPoint): string {
   return `${result} · ${healthDateLabel(point.date)}`;
 }
 
-const CLIENT_COLUMN_PX = 208;
-const MIN_COLUMN_PX = 84;
+const CLIENT_COLUMN_PX = 160;
+const MIN_COLUMN_PX = 72;
 /** Two runs should read as two cells, not as two banners. */
 const MAX_COLUMN_PX = 176;
 
@@ -91,7 +91,7 @@ export function SuiteHealthHeatmap({
     <div ref={scroller} className="overflow-x-auto pb-1">
       <table
         aria-label={label}
-        className="w-full table-fixed border-separate border-spacing-1.5"
+        className="w-full table-fixed border-separate border-spacing-1 text-xs"
         style={{
           minWidth: CLIENT_COLUMN_PX + grid.columns.length * MIN_COLUMN_PX,
           maxWidth: CLIENT_COLUMN_PX + grid.columns.length * MAX_COLUMN_PX,
@@ -101,7 +101,7 @@ export function SuiteHealthHeatmap({
           <tr>
             <th
               scope="col"
-              className="sticky left-0 z-10 w-52 bg-background text-left align-bottom text-[13px] font-medium text-muted-foreground"
+              className="sticky left-0 z-10 w-40 bg-background pb-1 text-left align-bottom text-[11px] font-medium text-muted-foreground"
             >
               Client
             </th>
@@ -109,12 +109,12 @@ export function SuiteHealthHeatmap({
               <th
                 key={column.key}
                 scope="col"
-                className="align-bottom text-[13px] font-medium leading-tight"
+                className="pb-1 align-bottom font-medium leading-tight"
               >
                 <span className="line-clamp-2 break-words" title={column.label}>
                   {column.label}
                 </span>
-                <span className="mt-0.5 block font-normal text-muted-foreground">
+                <span className="mt-0.5 block text-[11px] font-normal text-muted-foreground">
                   {healthDateLabel(column.date)}
                 </span>
               </th>
@@ -130,13 +130,13 @@ export function SuiteHealthHeatmap({
               >
                 <span className="flex items-baseline justify-between gap-2 pr-3">
                   <span
-                    className="truncate text-sm font-semibold"
+                    className="truncate font-medium"
                     title={client.name}
                   >
                     {client.name}
                   </span>
                   <span
-                    className="text-xl font-semibold tabular-nums"
+                    className="text-sm font-semibold tabular-nums"
                     data-testid="suite-health-average"
                   >
                     {client.average === null ? (
@@ -157,7 +157,7 @@ export function SuiteHealthHeatmap({
                     <td key={column.key} className="p-0">
                       <span
                         className={cn(
-                          "flex h-13 items-center justify-center rounded-md text-sm text-muted-foreground",
+                          "flex h-9 items-center justify-center rounded-md text-muted-foreground",
                           NOT_RUN_CLASS,
                         )}
                       >
@@ -181,7 +181,7 @@ export function SuiteHealthHeatmap({
                       onFocus={() => onHoverRun?.(point.key)}
                       onBlur={() => onHoverRun?.(null)}
                       className={cn(
-                        "block h-13 w-full cursor-pointer rounded-md text-sm font-semibold tabular-nums text-foreground hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                        "block h-9 w-full cursor-pointer rounded-md font-medium tabular-nums text-foreground hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
                         bandClass(point.rate),
                         point === selected &&
                           "ring-2 ring-foreground ring-offset-2 ring-offset-background",
@@ -206,7 +206,7 @@ export function SuiteHealthLegend() {
   return (
     <ul
       aria-label="Pass rate colors"
-      className="flex flex-wrap gap-x-3.5 gap-y-2 text-[13px] text-muted-foreground"
+      className="flex flex-wrap gap-x-3 gap-y-1.5 text-[11px] text-muted-foreground"
     >
       {[
         ...BANDS,
@@ -216,7 +216,7 @@ export function SuiteHealthLegend() {
         <li key={band.label} className="flex items-center gap-1.5">
           <span
             aria-hidden
-            className={cn("size-3.5 rounded-[3px]", band.className)}
+            className={cn("size-3 rounded-[3px]", band.className)}
           />
           {band.label}
         </li>

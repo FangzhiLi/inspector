@@ -12,6 +12,7 @@ import {
   ToggleGroup,
   ToggleGroupItem,
 } from "@mcpjam/design-system/toggle-group";
+import { runHistoryFilterClass } from "../evals/run-history-table";
 import type { ProjectRunRow } from "../evals/project-runs-table";
 import type { ProjectRunHistoryDetail } from "../evals/use-project-run-history";
 import type {
@@ -103,16 +104,16 @@ export function SuiteHealth({
 
   return (
     <section aria-label="Suite Health" className="mb-8 space-y-3">
-      <h2 className="text-base font-semibold">Suite Health</h2>
-      <div className="space-y-5 rounded-xl border border-border bg-background p-5">
+      <h2 className="text-xs font-semibold text-foreground">Suite Health</h2>
+      <div className="space-y-4 rounded-xl border border-border bg-background p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
-            <h3 className="text-base font-semibold">
+            <h3 className="text-sm font-semibold">
               {view === "suites"
                 ? "Latest pass rate by suite"
                 : (suite?.label ?? "No runs yet")}
             </h3>
-            <p className="text-[13px] text-muted-foreground">
+            <p className="mt-0.5 text-xs text-muted-foreground">
               {view === "suites"
                 ? "Each cell is a client’s most recent run. The number beside each client is its average, without errors."
                 : `Pass rate for each run, oldest to newest.${
@@ -130,7 +131,11 @@ export function SuiteHealth({
                 onValueChange={setPickedSuite}
                 disabled={!suites.length}
               >
-                <SelectTrigger size="sm" aria-label="Suite Health suite">
+                <SelectTrigger
+                  size="sm"
+                  aria-label="Suite Health suite"
+                  className={runHistoryFilterClass}
+                >
                   <SelectValue placeholder="Suite" />
                 </SelectTrigger>
                 <SelectContent>
@@ -155,7 +160,7 @@ export function SuiteHealth({
                 <ToggleGroupItem
                   key={value}
                   value={value}
-                  className="flex-none px-3"
+                  className="h-7 flex-none px-2.5 text-[11px]"
                 >
                   {label}
                 </ToggleGroupItem>
@@ -201,9 +206,9 @@ export function SuiteHealth({
               onHoverRun={onHoverRun}
               startAtNewest={view === "time"}
             />
-            <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-border pt-4">
+            <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-border pt-3">
               <div
-                className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 text-sm"
+                className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 text-xs"
                 data-testid="suite-health-selected"
               >
                 <span className="font-semibold">
@@ -216,6 +221,7 @@ export function SuiteHealth({
                 <Button
                   variant="outline"
                   size="sm"
+                  className="h-7 text-[11px]"
                   disabled={!selected.target || !onSelectRun}
                   onClick={() =>
                     selected.target && onSelectRun?.(selected.target)
@@ -345,7 +351,7 @@ function SuiteHealthSkeleton() {
         <div key={row} className="flex items-center gap-1.5">
           <Skeleton className="mr-20 h-4 w-24 shrink-0" />
           {[0, 1, 2, 3, 4, 5].map((cell) => (
-            <Skeleton key={cell} className="h-13 min-w-0 flex-1 rounded-md" />
+            <Skeleton key={cell} className="h-9 min-w-0 flex-1 rounded-md" />
           ))}
         </div>
       ))}
