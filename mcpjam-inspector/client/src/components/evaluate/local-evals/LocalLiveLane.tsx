@@ -12,6 +12,9 @@ import { harnessDisplayName } from "./suite-local-harness-prefs";
 export const LANE_GRID =
   "grid grid-cols-[9rem_minmax(9.5rem,1fr)_11rem_6rem_4.5rem_3.5rem] items-center gap-3 px-4";
 
+/** Shared by the legend and the log's button, so their rules line up. */
+export const FOOT = "flex min-h-14 shrink-0 items-center border-t border-border";
+
 export const formatClock = (ms: number) => {
   const seconds = Math.floor(ms / 1000);
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
@@ -65,7 +68,12 @@ const LEGEND: LiveCellState[] = [
 export function CellLegend({ withNotRun }: { withNotRun: boolean }) {
   const states: LiveCellState[] = withNotRun ? [...LEGEND, "not run"] : LEGEND;
   return (
-    <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5 text-xs text-muted-foreground">
+    <ul
+      className={cn(
+        FOOT,
+        "flex-wrap gap-x-4 gap-y-1 px-4 py-2.5 text-xs text-muted-foreground",
+      )}
+    >
       {states.map((state) => (
         <li key={state} className="flex items-center gap-1.5">
           <Cell state={state} />

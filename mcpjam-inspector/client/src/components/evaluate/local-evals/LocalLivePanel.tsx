@@ -11,6 +11,7 @@ import { useTick } from "@/hooks/use-tick";
 import { stopLocalEvalRun, type LocalEvalRunSummary } from "./local-evals-api";
 import {
   CellLegend,
+  FOOT,
   LANE_GRID,
   LocalLiveLane,
   formatClock,
@@ -76,7 +77,7 @@ function LaneLog({
             </li>
           ))}
         </ol>
-        <div className="border-t border-border p-3">
+        <div className={cn(FOOT, "px-3")}>
           {lane.status === "running" ? (
             <Button
               variant="outline"
@@ -209,8 +210,8 @@ export function LocalLivePanel({
         )}
       </div>
       <div className="flex flex-col @[60rem]:flex-row">
-        <div className="min-w-0 flex-1 overflow-x-auto">
-          <div className="min-w-[47rem]">
+        <div className="flex min-w-0 flex-1 overflow-x-auto">
+          <div className="flex min-w-[47rem] flex-1 flex-col">
             <div
               data-slot="table-head"
               className={cn(
@@ -234,6 +235,8 @@ export function LocalLivePanel({
                 onSelect={() => setPicked(keyOf(lane))}
               />
             ))}
+            {/* Keeps the legend at the bottom; the overlap merges its rule with the last lane's. */}
+            <div className="-mb-px flex-1" />
             <CellLegend withNotRun={lanes.some((lane) => lane.notRun > 0)} />
           </div>
         </div>
