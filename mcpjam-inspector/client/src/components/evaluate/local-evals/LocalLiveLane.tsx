@@ -177,8 +177,8 @@ export function LocalLiveLane({
       data-slot="run-row"
       data-state={selected ? "selected" : undefined}
       className={cn(
-        "border-b border-border",
-        selected && ["bg-accent", SELECTED_MARK],
+        "border-b border-border transition-colors",
+        selected ? ["bg-accent", SELECTED_MARK] : "hover:bg-muted/50",
       )}
     >
       <button
@@ -187,9 +187,9 @@ export function LocalLiveLane({
         onClick={onSelect}
         className={cn(
           LANE_GRID,
-          "w-full py-3 text-left text-sm transition-colors",
+          "w-full py-3 text-left text-sm",
           // Some skins fill the selected button, which would cover the row's mark.
-          selected ? SELECTED_MARK : "hover:bg-muted/50",
+          selected && SELECTED_MARK,
         )}
       >
         <span className="flex min-w-0 flex-col">
