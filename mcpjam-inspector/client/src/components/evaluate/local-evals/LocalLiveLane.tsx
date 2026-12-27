@@ -156,6 +156,8 @@ function LaneProblem({
 
 const Empty = () => <span className="text-muted-foreground">—</span>;
 
+const SELECTED_MARK = "shadow-[inset_2px_0_0_var(--primary)]";
+
 export function LocalLiveLane({
   lane,
   selected,
@@ -176,7 +178,7 @@ export function LocalLiveLane({
       data-state={selected ? "selected" : undefined}
       className={cn(
         "border-b border-border",
-        selected && "bg-accent shadow-[inset_2px_0_0_var(--primary)]",
+        selected && ["bg-accent", SELECTED_MARK],
       )}
     >
       <button
@@ -186,7 +188,8 @@ export function LocalLiveLane({
         className={cn(
           LANE_GRID,
           "w-full py-3 text-left text-sm transition-colors",
-          !selected && "hover:bg-muted/50",
+          // Some skins fill the selected button, which would cover the row's mark.
+          selected ? SELECTED_MARK : "hover:bg-muted/50",
         )}
       >
         <span className="flex min-w-0 flex-col">
