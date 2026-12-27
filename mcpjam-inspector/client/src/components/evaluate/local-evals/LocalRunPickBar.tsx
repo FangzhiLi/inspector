@@ -3,7 +3,7 @@ import type { PickedRun } from "./run-pick-rules";
 
 /**
  * Beside a runs table's title: what to tick, then Compare once two are ticked.
- * Always as tall as its buttons, so ticking a run never moves the table.
+ * Always as tall as its button, so ticking a run never moves the table.
  */
 export function LocalRunPickBar({
   picked,
@@ -18,28 +18,37 @@ export function LocalRunPickBar({
 }) {
   const [first, second] = picked;
   return (
-    <div className="flex min-h-7 min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-      <span role="status" className="text-xs text-muted-foreground">
-        {second
-          ? `${first.name} and ${second.name} selected`
-          : first
-            ? `${first.name} selected · tick one more`
-            : hint}
+    <div className="flex min-h-8 min-w-0 flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+      <span className="flex items-center gap-1">
+        <span role="status">
+          {second
+            ? `${first.name} and ${second.name} selected`
+            : first
+              ? `${first.name} selected · tick one more`
+              : hint}
+        </span>
+        {second ? (
+          <>
+            <span aria-hidden>·</span>
+            <Button
+              variant="link"
+              className="h-auto p-0 text-xs font-normal text-muted-foreground underline underline-offset-2 hover:text-foreground"
+              onClick={onClear}
+            >
+              Clear
+            </Button>
+          </>
+        ) : null}
       </span>
       {second ? (
-        <>
-          <Button
-            variant="outline"
-            size="sm"
-            className="h-7"
-            onClick={() => onCompare(first.id, second.id)}
-          >
-            Compare
-          </Button>
-          <Button variant="ghost" size="sm" className="h-7" onClick={onClear}>
-            Clear
-          </Button>
-        </>
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-8"
+          onClick={() => onCompare(first.id, second.id)}
+        >
+          Compare
+        </Button>
       ) : null}
     </div>
   );
