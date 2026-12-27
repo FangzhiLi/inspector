@@ -18,8 +18,8 @@ export function LocalRunPickBar({
 }) {
   const [first, second] = picked;
   return (
-    <div className="flex min-h-8 min-w-0 flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-      <span className="flex items-center gap-1">
+    <div className="flex min-h-8 min-w-0 flex-wrap items-center gap-x-4 gap-y-1">
+      <span className="flex items-center gap-1 text-xs text-muted-foreground">
         <span role="status">
           {second
             ? `${first.name} and ${second.name} selected`
