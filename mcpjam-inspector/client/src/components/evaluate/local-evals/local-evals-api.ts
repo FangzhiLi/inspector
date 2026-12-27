@@ -166,6 +166,8 @@ export type LocalEvalRunSummary = Pick<
   | "summaries"
 > & {
   totalCases: number;
+  /** Results that errored before they could be graded. */
+  erroredCases?: number;
 };
 
 const BASE = "/api/mcp/local-evals";

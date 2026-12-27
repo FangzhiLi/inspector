@@ -242,6 +242,10 @@ export function deleteLocalEvalRun(id: string): boolean {
   return true;
 }
 
+export function countErroredCases(run: Pick<LocalEvalRun, "results">): number {
+  return run.results.filter((result) => result.status === "errored").length;
+}
+
 export function listLocalEvalRuns(): LocalEvalRunSummary[] {
   const out: LocalEvalRunSummary[] = [];
   for (const name of readdirSync(runsDir())) {
@@ -262,6 +266,7 @@ export function listLocalEvalRuns(): LocalEvalRunSummary[] {
       trials: run.trials,
       permissionPolicy: run.permissionPolicy ?? "approve",
       totalCases: run.results.length,
+      erroredCases: countErroredCases(run),
       summaries: run.summaries,
     });
   }

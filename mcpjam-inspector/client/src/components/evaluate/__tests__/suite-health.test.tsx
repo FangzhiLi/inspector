@@ -9,6 +9,7 @@ import {
   buildSuiteOverTime,
   healthRateLabel,
 } from "../suite-health-model";
+import { runMetricsFromIterations } from "../../evals/run-metrics";
 import type { ProjectRunRow } from "../../evals/project-runs-table";
 import type { ProjectRunHistoryDetail } from "../../evals/use-project-run-history";
 
@@ -99,7 +100,7 @@ describe("Suite Health points", () => {
   it("measures each launch once per client, oldest first", () => {
     const { rows, details } = fixture();
     const points = buildSuiteHealthPoints(rows, details);
-    expect(points.map((point) => [point.key, Math.round(point.rate)])).toEqual([
+    expect(points.map((point) => [point.key, Math.round(point.rate!)])).toEqual([
       ["run:other", 33],
       ["run:old", 100],
       ["run:new", 33],
@@ -156,6 +157,63 @@ describe("Suite Health points", () => {
     expect(
       buildSuiteHealthPoints(rows, details).map((point) => point.key),
     ).toEqual(["run:other", "run:old"]);
+  });
+});
+
+describe("Suite Health errors", () => {
+  it("does not score a local run whose every iteration errored", () => {
+    const { rows, details } = fixture();
+    details.get("new")!.iterations = [];
+    details.get("new")!.run.summary = {
+      total: 5,
+      passed: 0,
+      failed: 5,
+      passRate: 0,
+    };
+    rows[1].erroredIterations = 5;
+    const points = buildSuiteHealthPoints(rows, details);
+    expect(points.at(-1)).toMatchObject({ errored: 5, total: 5, rate: null });
+    // Latest run per suite: Amazon errored, so only Excalidraw's 33% counts.
+    expect(buildLatestBySuite(points).clients[0].average).toBeCloseTo(100 / 3);
+  });
+
+  it("reads a cloud run's setup and infrastructure failures from its metrics", () => {
+    const { rows, details } = fixture();
+    const metrics = runMetricsFromIterations(details.get("new")!.iterations);
+    metrics.results = { ...metrics.results, passed: 0, failed: 0 };
+    metrics.results.setupFailed = 2;
+    metrics.results.infraError = 1;
+    details.get("new")!.metrics = metrics;
+    expect(buildSuiteHealthPoints(rows, details).at(-1)).toMatchObject({
+      errored: 3,
+      rate: null,
+    });
+  });
+
+  it("keeps the rate, and counts the errors, when only some errored", () => {
+    const data = fixture();
+    data.rows[1].erroredIterations = 1;
+    renderCard(data);
+    expect(screen.getByTestId("suite-health-selected")).toHaveTextContent(
+      "33% · 1 of 3 iterations passed, 1 errored",
+    );
+  });
+
+  it("shows Error and no average for a client that never got graded", () => {
+    const data = fixture();
+    setClient(data, "new", "Copilot");
+    data.rows[1].erroredIterations = 3;
+    renderCard(data);
+    const row = screen.getByRole("row", { name: /Copilot/ });
+    expect(within(row).getByTestId("suite-health-cell")).toHaveTextContent(
+      "Error",
+    );
+    expect(within(row).getByTestId("suite-health-average")).toHaveTextContent(
+      "No graded runs",
+    );
+    expect(screen.getByTestId("suite-health-selected")).toHaveTextContent(
+      "No result · 3 of 3 iterations errored",
+    );
   });
 });
 

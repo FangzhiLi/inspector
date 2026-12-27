@@ -530,6 +530,10 @@ describe("local eval suite store and multi-harness runner", () => {
       status: "errored",
       error: "Fixture reset failed: Linear WB",
     });
+    expect(listLocalEvalRuns()[0]).toMatchObject({
+      totalCases: 1,
+      erroredCases: 1,
+    });
   });
 
   it("persists, updates, and deletes suites on disk", () => {

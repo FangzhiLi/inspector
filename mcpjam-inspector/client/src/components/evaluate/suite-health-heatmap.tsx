@@ -43,14 +43,24 @@ const BANDS = [
 
 const NOT_RUN_CLASS = "border border-dashed border-muted-foreground/60";
 
-function bandClass(rate: number): string {
+/** Gray, outside the pass-rate scale: the agent broke, it did not fail. */
+const ERROR_CLASS = "bg-muted-foreground/25";
+
+function bandClass(rate: number | null): string {
+  if (rate === null) return ERROR_CLASS;
   return BANDS.find((band) => band.includes(rate))!.className;
 }
 
 export function describeHealthPoint(point: SuiteHealthPoint): string {
-  return `${healthRateLabel(point.rate)} · ${point.passed} of ${point.total} ${
-    point.total === 1 ? "iteration" : "iterations"
-  } passed · ${healthDateLabel(point.date)}`;
+  const { rate, passed, total, errored } = point;
+  const iterations = total === 1 ? "iteration" : "iterations";
+  const result =
+    rate === null
+      ? `No result · ${errored} of ${total} ${iterations} errored`
+      : `${healthRateLabel(rate)} · ${passed} of ${total} ${iterations} passed${
+          errored ? `, ${errored} errored` : ""
+        }`;
+  return `${result} · ${healthDateLabel(point.date)}`;
 }
 
 const CLIENT_COLUMN_PX = 208;
@@ -129,7 +139,14 @@ export function SuiteHealthHeatmap({
                     className="text-xl font-semibold tabular-nums"
                     data-testid="suite-health-average"
                   >
-                    {healthRateLabel(client.average)}
+                    {client.average === null ? (
+                      <>
+                        <span aria-hidden>–</span>
+                        <span className="sr-only">No graded runs</span>
+                      </>
+                    ) : (
+                      healthRateLabel(client.average)
+                    )}
                   </span>
                 </span>
               </th>
@@ -170,7 +187,9 @@ export function SuiteHealthHeatmap({
                           "ring-2 ring-foreground ring-offset-2 ring-offset-background",
                       )}
                     >
-                      {healthRateLabel(point.rate)}
+                      {point.rate === null
+                        ? "Error"
+                        : healthRateLabel(point.rate)}
                     </button>
                   </td>
                 );
@@ -189,17 +208,19 @@ export function SuiteHealthLegend() {
       aria-label="Pass rate colors"
       className="flex flex-wrap gap-x-3.5 gap-y-2 text-[13px] text-muted-foreground"
     >
-      {[...BANDS, { label: "Not run", className: NOT_RUN_CLASS }].map(
-        (band) => (
-          <li key={band.label} className="flex items-center gap-1.5">
-            <span
-              aria-hidden
-              className={cn("size-3.5 rounded-[3px]", band.className)}
-            />
-            {band.label}
-          </li>
-        ),
-      )}
+      {[
+        ...BANDS,
+        { label: "Error", className: ERROR_CLASS },
+        { label: "Not run", className: NOT_RUN_CLASS },
+      ].map((band) => (
+        <li key={band.label} className="flex items-center gap-1.5">
+          <span
+            aria-hidden
+            className={cn("size-3.5 rounded-[3px]", band.className)}
+          />
+          {band.label}
+        </li>
+      ))}
     </ul>
   );
 }

@@ -157,6 +157,8 @@ export type LocalEvalRunSummary = Pick<
   | "permissionPolicy"
 > & {
   totalCases: number;
+  /** Results that errored before they could be graded. */
+  erroredCases: number;
   summaries: LocalEvalHarnessSummary[];
 };
 

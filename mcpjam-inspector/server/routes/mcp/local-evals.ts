@@ -20,6 +20,7 @@ import {
 import {
   deleteLocalEvalRun,
   deleteLocalEvalSuite,
+  countErroredCases,
   listLocalEvalRuns,
   listLocalEvalSuites,
   loadLocalEvalRun,
@@ -109,6 +110,7 @@ localEvals.get("/runs", (c) => {
           status: reconciled.status,
           phase: reconciled.phase,
           updatedAt: reconciled.updatedAt,
+          erroredCases: countErroredCases(reconciled),
           summaries: reconciled.summaries,
         };
   });

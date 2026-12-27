@@ -114,7 +114,7 @@ export function SuiteHealth({
             </h3>
             <p className="text-[13px] text-muted-foreground">
               {view === "suites"
-                ? "Each cell is a client’s most recent run. The number beside each client is its average."
+                ? "Each cell is a client’s most recent run. The number beside each client is its average, without errors."
                 : `Pass rate for each run, oldest to newest.${
                     isValidThreshold(threshold)
                       ? ` Minimum accuracy: ${threshold}%.`

@@ -131,6 +131,8 @@ export interface ProjectRunRow {
   runGroupId?: string | null;
   /** Local runs only: agents launched together, listed as separate runs. */
   launchGroupId?: string;
+  /** Local runs only; cloud runs count theirs in the run's metrics. */
+  erroredIterations?: number;
   serverNames?: string[];
   client?: EvalSuiteRun["client"] | null;
   namedHostId?: string | null;

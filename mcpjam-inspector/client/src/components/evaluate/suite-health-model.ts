@@ -26,8 +26,10 @@ export interface SuiteHealthPoint {
   date: number;
   passed: number;
   total: number;
-  /** 0–100. */
-  rate: number;
+  /** Iterations that broke before they could be graded. */
+  errored: number;
+  /** 0–100; null when every iteration errored, so nothing was measured. */
+  rate: number | null;
   /** Percent the run had to reach, when it recorded one. */
   threshold: number | null;
   /** The run a click opens; null once the suite is deleted. */
@@ -44,7 +46,12 @@ export interface SuiteHealthColumn {
 export interface SuiteHealthGrid {
   columns: SuiteHealthColumn[];
   /** By name, so a client keeps its row whatever its pass rate does. */
-  clients: { key: string; name: string; average: number }[];
+  clients: {
+    key: string;
+    name: string;
+    /** Over its graded cells; null when it has none. */
+    average: number | null;
+  }[];
 }
 
 /**
@@ -53,7 +60,16 @@ export interface SuiteHealthGrid {
  */
 export const MAX_HEALTH_COLUMNS = 60;
 
-/** Every measured client in every launch, oldest first. */
+function erroredIterations(
+  row: ProjectRunRow,
+  detail: ProjectRunHistoryDetail<EvalSuiteRunListItem>,
+): number {
+  if (row.erroredIterations !== undefined) return row.erroredIterations;
+  const results = detail.metrics?.results;
+  return (results?.setupFailed ?? 0) + (results?.infraError ?? 0);
+}
+
+/** Every client in every finished launch, oldest first. */
 export function buildSuiteHealthPoints(
   rows: ProjectRunRow[],
   details: Map<string, ProjectRunHistoryDetail<EvalSuiteRunListItem>>,
@@ -88,6 +104,10 @@ export function buildSuiteHealthPoints(
           continue;
         const stats = projectRunRollup(members, details);
         if (!stats || stats.total === 0) continue;
+        const errored = members.reduce(
+          (sum, row) => sum + erroredIterations(row, details.get(row._id)!),
+          0,
+        );
         const { run } = details.get(members[0]._id)!;
         points.push({
           key: launch.key,
@@ -100,7 +120,9 @@ export function buildSuiteHealthPoints(
           date: Math.max(...members.map((row) => row.createdAt)),
           passed: stats.passed,
           total: stats.total,
-          rate: (100 * stats.passed) / stats.total,
+          errored,
+          rate:
+            errored >= stats.total ? null : (100 * stats.passed) / stats.total,
           threshold: run.passCriteria?.minimumPassRate ?? null,
           target:
             representative.suiteName !== null
@@ -131,13 +153,12 @@ function toGrid(columns: SuiteHealthColumn[]): SuiteHealthGrid {
   const clients = new Map<string, { name: string; rates: number[] }>();
   for (const { cells } of columns) {
     for (const point of cells.values()) {
-      const client = clients.get(point.clientKey);
-      if (client) client.rates.push(point.rate);
-      else
-        clients.set(point.clientKey, {
-          name: point.clientName,
-          rates: [point.rate],
-        });
+      const client = clients.get(point.clientKey) ?? {
+        name: point.clientName,
+        rates: [],
+      };
+      if (point.rate !== null) client.rates.push(point.rate);
+      clients.set(point.clientKey, client);
     }
   }
   return {
@@ -146,7 +167,9 @@ function toGrid(columns: SuiteHealthColumn[]): SuiteHealthGrid {
       .map(([key, { name, rates }]) => ({
         key,
         name,
-        average: rates.reduce((sum, rate) => sum + rate, 0) / rates.length,
+        average: rates.length
+          ? rates.reduce((sum, rate) => sum + rate, 0) / rates.length
+          : null,
       }))
       .sort((a, b) => a.name.localeCompare(b.name)),
   };
