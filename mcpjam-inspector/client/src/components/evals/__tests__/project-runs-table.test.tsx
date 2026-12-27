@@ -936,7 +936,13 @@ describe("project run history metrics", () => {
 
   it("keeps Suite Health drawn while the next page's history is read", async () => {
     const first = makeRow({ _id: "first", runNumber: 2, createdAt: 2000 });
-    const older = makeRow({ _id: "older", runNumber: 1, createdAt: 1000 });
+    const older = makeRow({
+      _id: "older",
+      suiteId: "suite_2",
+      suiteName: "Older suite",
+      runNumber: 1,
+      createdAt: 1000,
+    });
     setRows([first], "CanLoadMore");
     let releaseOlder!: (value: unknown) => void;
     const olderRun = new Promise((resolve) => {
@@ -982,9 +988,6 @@ describe("project run history metrics", () => {
     ).toBeNull();
 
     await act(async () => releaseOlder(older));
-    await userEvent
-      .setup()
-      .click(screen.getByRole("radio", { name: "One suite over time" }));
     await waitFor(() =>
       expect(screen.getAllByTestId("suite-health-cell")).toHaveLength(2),
     );

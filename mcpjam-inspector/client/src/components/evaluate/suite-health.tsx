@@ -1,24 +1,9 @@
-import { useMemo, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@mcpjam/design-system/button";
 import { Skeleton } from "@mcpjam/design-system/skeleton";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@mcpjam/design-system/select";
-import {
-  ToggleGroup,
-  ToggleGroupItem,
-} from "@mcpjam/design-system/toggle-group";
-import { runHistoryFilterClass } from "../evals/run-history-table";
 import type { ProjectRunRow } from "../evals/project-runs-table";
 import type { ProjectRunHistoryDetail } from "../evals/use-project-run-history";
-import type {
-  EvalSuiteRunListItem,
-  EvalSuiteOverviewEntry,
-} from "../evals/types";
+import type { EvalSuiteRunListItem } from "../evals/types";
 import {
   SuiteHealthHeatmap,
   SuiteHealthLegend,
@@ -27,24 +12,11 @@ import {
 import {
   buildLatestBySuite,
   buildSuiteHealthPoints,
-  buildSuiteOverTime,
   healthDateLabel,
-  isValidThreshold,
   type SuiteHealthPoint,
 } from "./suite-health-model";
-import { useStartAtNewest } from "./use-start-at-newest";
 
-type HealthView = "suites" | "time";
-
-const VIEWS: { value: HealthView; label: string }[] = [
-  { value: "suites", label: "All suites" },
-  { value: "time", label: "One suite over time" },
-];
-
-/**
- * The Overview's pass-rate heatmap: every suite's latest runs at a glance, or
- * one suite's runs over time.
- */
+/** The Overview's pass-rate heatmap: every suite's latest runs at a glance. */
 export function SuiteHealth({
   rows,
   details,
@@ -53,7 +25,6 @@ export function SuiteHealth({
   failed,
   onRetry,
   hostNamesById,
-  suiteOverview,
   onHoverRun,
   onSelectRun,
 }: {
@@ -66,26 +37,15 @@ export function SuiteHealth({
   failed: boolean;
   onRetry: () => void;
   hostNamesById: ReadonlyMap<string, string | null>;
-  suiteOverview?: EvalSuiteOverviewEntry[];
   onHoverRun?: (key: string | null) => void;
   onSelectRun?: (target: { suiteId: string; runId: string }) => void;
 }) {
-  const [view, setView] = useState<HealthView>("suites");
-  const [pickedSuite, setPickedSuite] = useState<string>();
   const [picked, setPicked] = useState<{ key: string; clientKey: string }>();
-  const points = useMemo(
-    () => buildSuiteHealthPoints(rows, details, hostNamesById),
+  const grid = useMemo(
+    () =>
+      buildLatestBySuite(buildSuiteHealthPoints(rows, details, hostNamesById)),
     [rows, details, hostNamesById],
   );
-  const latest = useMemo(() => buildLatestBySuite(points), [points]);
-  const suites = latest.columns;
-  const suite = suites.find(({ key }) => key === pickedSuite) ?? suites[0];
-  const suiteId = suite?.key ?? "";
-  const overTime = useMemo(
-    () => buildSuiteOverTime(points, suiteId),
-    [points, suiteId],
-  );
-  const grid = view === "suites" ? latest : overTime;
   const cells = grid.columns.flatMap(({ cells }) => [...cells.values()]);
   const selected =
     cells.find(
@@ -96,77 +56,17 @@ export function SuiteHealth({
       (newest, point) => (newest && newest.date >= point.date ? newest : point),
       null,
     );
-  const threshold =
-    suiteOverview?.find((entry) => entry.suite._id === suiteId)?.suite
-      .defaultPassCriteria?.minimumPassRate ??
-    points.filter((point) => point.suiteId === suiteId).at(-1)?.threshold ??
-    null;
-
   return (
     <section aria-label="Suite Health" className="mb-8 space-y-3">
       <h2 className="text-xs font-semibold text-foreground">Suite Health</h2>
       <div className="space-y-4 rounded-xl border border-border bg-background p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="min-w-0">
-            <h3 className="text-sm font-semibold">
-              {view === "suites"
-                ? "Latest pass rate by suite"
-                : (suite?.label ?? "No runs yet")}
-            </h3>
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              {view === "suites"
-                ? "Each cell is a client’s most recent run. The number beside each client is its average, without errors."
-                : `Pass rate for each run, oldest to newest.${
-                    isValidThreshold(threshold)
-                      ? ` Minimum accuracy: ${threshold}%.`
-                      : ""
-                  }`}
-              {partial && complete ? " Covers the runs loaded so far." : ""}
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {view === "time" && (
-              <Select
-                value={suiteId}
-                onValueChange={setPickedSuite}
-                disabled={!suites.length}
-              >
-                <SelectTrigger
-                  size="sm"
-                  aria-label="Suite Health suite"
-                  className={runHistoryFilterClass}
-                >
-                  <SelectValue placeholder="Suite" />
-                </SelectTrigger>
-                <SelectContent>
-                  {suites.map(({ key, label }) => (
-                    <SelectItem key={key} value={key}>
-                      {label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
-            <ToggleGroup
-              type="single"
-              size="sm"
-              variant="outline"
-              value={view}
-              // Radix sends "" when the active item is clicked again.
-              onValueChange={(value) => value && setView(value as HealthView)}
-              aria-label="Suite Health view"
-            >
-              {VIEWS.map(({ value, label }) => (
-                <ToggleGroupItem
-                  key={value}
-                  value={value}
-                  className="h-7 flex-none px-2.5 text-[11px]"
-                >
-                  {label}
-                </ToggleGroupItem>
-              ))}
-            </ToggleGroup>
-          </div>
+        <div>
+          <h3 className="text-sm font-semibold">Latest pass rate by suite</h3>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            Each cell is a client’s most recent run. The number beside each
+            client is its average, without errors.
+            {partial && complete ? " Covers the runs loaded so far." : ""}
+          </p>
         </div>
         {!complete ? (
           failed ? (
@@ -194,17 +94,11 @@ export function SuiteHealth({
               </p>
             )}
             <SuiteHealthHeatmap
-              key={view === "suites" ? view : suiteId}
               grid={grid}
-              label={
-                view === "suites"
-                  ? "Latest pass rate by client and suite"
-                  : "Pass rate by client and run"
-              }
+              label="Latest pass rate by client and suite"
               selected={selected}
               onSelect={({ key, clientKey }) => setPicked({ key, clientKey })}
               onHoverRun={onHoverRun}
-              startAtNewest={view === "time"}
             />
             <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-border pt-3">
               <div
@@ -239,6 +133,15 @@ export function SuiteHealth({
   );
 }
 
+function isValidThreshold(threshold: number | null): threshold is number {
+  return (
+    threshold != null &&
+    Number.isFinite(threshold) &&
+    threshold >= 0 &&
+    threshold <= 100
+  );
+}
+
 export interface SuiteHealthBarPoint {
   key: string;
   runNumber: number;
@@ -270,7 +173,11 @@ export function SuiteHealthBars({
   startAtNewest?: boolean;
 }) {
   const validThreshold = isValidThreshold(threshold);
-  const scroller = useStartAtNewest(startAtNewest, points.length);
+  const scroller = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const element = scroller.current;
+    if (startAtNewest && element) element.scrollLeft = element.scrollWidth;
+  }, [startAtNewest, points.length]);
   return (
     <div className="flex gap-2 pt-2">
       <div className="relative mt-2 h-20 w-9 shrink-0 text-right text-[11px] text-muted-foreground">

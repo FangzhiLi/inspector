@@ -6,7 +6,6 @@ import { SuiteHealth, SuiteHealthBars } from "../suite-health";
 import {
   buildLatestBySuite,
   buildSuiteHealthPoints,
-  buildSuiteOverTime,
   healthRateLabel,
 } from "../suite-health-model";
 import { runMetricsFromIterations } from "../../evals/run-metrics";
@@ -93,9 +92,6 @@ const setClient = (
   };
 };
 
-const showOverTime = (user: ReturnType<typeof userEvent.setup>) =>
-  user.click(screen.getByRole("radio", { name: "One suite over time" }));
-
 describe("Suite Health points", () => {
   it("measures each launch once per client, oldest first", () => {
     const { rows, details } = fixture();
@@ -105,7 +101,7 @@ describe("Suite Health points", () => {
       ["run:old", 100],
       ["run:new", 33],
     ]);
-    expect(points.at(-1)).toMatchObject({ passed: 1, total: 3, threshold: 80 });
+    expect(points.at(-1)).toMatchObject({ passed: 1, total: 3 });
   });
 
   it("pools a client's model fanout into one point per launch", () => {
@@ -241,22 +237,6 @@ describe("Suite Health grids", () => {
     ).toHaveLength(2);
   });
 
-  it("puts local agents launched together in one column", () => {
-    const data = fixture();
-    setClient(data, "new", "Cursor");
-    data.rows[0].launchGroupId = "local-launch";
-    data.rows[1].launchGroupId = "local-launch";
-    const points = buildSuiteHealthPoints(data.rows, data.details);
-    const grid = buildSuiteOverTime(points, "s1");
-    expect(grid.columns.map((column) => column.label)).toEqual(["#1–2"]);
-    expect(grid.columns[0].cells.size).toBe(2);
-    // Still two rows in the Runs table, so each cell opens its own run.
-    expect(points.slice(-2).map((point) => point.target?.runId)).toEqual([
-      "old",
-      "new",
-    ]);
-  });
-
   it("numbers local runs the way the Runs table does", () => {
     const data = fixture();
     setClient(data, "new", "Cursor");
@@ -264,14 +244,10 @@ describe("Suite Health grids", () => {
       const row = data.rows[index];
       const detail = data.details.get(row._id)!;
       row._id = detail.run._id = id;
-      row.launchGroupId = "local-launch";
       data.details.set(id, detail);
     }
     const points = buildSuiteHealthPoints(data.rows, data.details);
     expect(points.map((point) => point.runLabel)).toEqual(["#1", "L1", "L2"]);
-    expect(
-      buildSuiteOverTime(points, "s1").columns.map((column) => column.label),
-    ).toEqual(["L1–2"]);
   });
 
   it("does not round a near miss to a perfect score", () => {
@@ -325,43 +301,6 @@ describe("Suite Health", () => {
     for (const row of data.rows) row.suiteName = null;
     renderCard(data, { onSelectRun: vi.fn() });
     expect(screen.getByRole("button", { name: "Open run" })).toBeDisabled();
-  });
-
-  it("switches to one suite's runs over time and to another suite", async () => {
-    const user = userEvent.setup();
-    renderCard(fixture());
-    expect(
-      screen.queryByRole("combobox", { name: "Suite Health suite" }),
-    ).toBeNull();
-    await showOverTime(user);
-    expect(screen.getByRole("heading", { name: "Amazon" })).toBeVisible();
-    expect(
-      screen.getAllByTestId("suite-health-cell").map((cell) => cell.textContent),
-    ).toEqual(["100%", "33%"]);
-    expect(screen.getByTestId("suite-health-average")).toHaveTextContent("67%");
-    await user.click(
-      screen.getByRole("combobox", { name: "Suite Health suite" }),
-    );
-    await user.click(screen.getByRole("option", { name: "Excalidraw" }));
-    expect(screen.getByRole("heading", { name: "Excalidraw" })).toBeVisible();
-    expect(screen.getAllByTestId("suite-health-cell")).toHaveLength(1);
-  });
-
-  it("names the minimum accuracy, preferring the suite's current one", async () => {
-    const user = userEvent.setup();
-    const { unmount } = renderCard(fixture());
-    await showOverTime(user);
-    expect(screen.getByText(/Minimum accuracy: 80%/)).toBeVisible();
-    unmount();
-    renderCard(fixture(), {
-      suiteOverview: [
-        {
-          suite: { _id: "s1", defaultPassCriteria: { minimumPassRate: 0 } },
-        } as any,
-      ],
-    });
-    await showOverTime(user);
-    expect(screen.getByText(/Minimum accuracy: 0%/)).toBeVisible();
   });
 
   it("withholds partial averages and offers retry on history errors", () => {

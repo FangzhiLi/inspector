@@ -5,7 +5,6 @@ import {
   type SuiteHealthGrid,
   type SuiteHealthPoint,
 } from "./suite-health-model";
-import { useStartAtNewest } from "./use-start-at-newest";
 
 /**
  * Pass-rate bands, worst first. Tints under the reading foreground, because
@@ -65,30 +64,26 @@ export function describeHealthPoint(point: SuiteHealthPoint): string {
 
 const CLIENT_COLUMN_PX = 160;
 const MIN_COLUMN_PX = 72;
-/** Two runs should read as two cells, not as two banners. */
+/** Two suites should read as two cells, not as two banners. */
 const MAX_COLUMN_PX = 176;
 
-/** One row per client, one column per suite or launch, one cell per run. */
+/** One row per client, one column per suite, one cell per latest run. */
 export function SuiteHealthHeatmap({
   grid,
   label,
   selected,
   onSelect,
   onHoverRun,
-  startAtNewest = false,
 }: {
   grid: SuiteHealthGrid;
   label: string;
   selected: SuiteHealthPoint | null;
   onSelect: (point: SuiteHealthPoint) => void;
   onHoverRun?: (key: string | null) => void;
-  /** Open scrolled to the right, where the over-time view's newest runs are. */
-  startAtNewest?: boolean;
 }) {
-  const scroller = useStartAtNewest(startAtNewest, grid.columns.length);
   return (
     // The padding gives the selection ring room inside the scroller.
-    <div ref={scroller} className="overflow-x-auto pb-1">
+    <div className="overflow-x-auto pb-1">
       <table
         aria-label={label}
         className="w-full table-fixed border-separate border-spacing-1 text-xs"

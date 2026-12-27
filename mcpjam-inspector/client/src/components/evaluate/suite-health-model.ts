@@ -1,6 +1,6 @@
 /**
- * What Suite Health measures: one point per client per launch, and the two
- * heatmaps drawn from those points.
+ * What Suite Health measures: one point per client per launch, and the
+ * heatmap drawn from those points.
  */
 import { isSubsetRerunRun, runClientIdentity } from "../evals/helpers";
 import {
@@ -16,8 +16,6 @@ import { isLocalEvalRunId } from "./local-evals/local-evals-api";
 export interface SuiteHealthPoint {
   /** The Runs table's launch key, so hovering a cell can highlight its row. */
   key: string;
-  /** Launches started together share one: the over-time view's column. */
-  launchId: string;
   suiteId: string;
   suiteName: string;
   clientKey: string;
@@ -33,8 +31,6 @@ export interface SuiteHealthPoint {
   errored: number;
   /** 0–100; null when every iteration errored, so nothing was measured. */
   rate: number | null;
-  /** Percent the run had to reach, when it recorded one. */
-  threshold: number | null;
   /** The run a click opens; null once the suite is deleted. */
   target: { suiteId: string; runId: string } | null;
 }
@@ -59,7 +55,7 @@ export interface SuiteHealthGrid {
 
 /**
  * Columns drawn at once. The page reads a bounded slice of history, and every
- * column is a DOM node per client, so both views stop at the newest of them.
+ * column is a DOM node per client, so the heatmap stops at the newest of them.
  */
 export const MAX_HEALTH_COLUMNS = 60;
 
@@ -114,7 +110,6 @@ export function buildSuiteHealthPoints(
         const { run } = details.get(members[0]._id)!;
         points.push({
           key: launch.key,
-          launchId: representative.launchGroupId ?? launch.key,
           suiteId: suite.suiteId,
           suiteName: representative.suiteName ?? "Deleted suite",
           clientKey,
@@ -127,7 +122,6 @@ export function buildSuiteHealthPoints(
           errored,
           rate:
             errored >= stats.total ? null : (100 * stats.passed) / stats.total,
-          threshold: run.passCriteria?.minimumPassRate ?? null,
           target:
             representative.suiteName !== null
               ? { suiteId: representative.suiteId, runId: representative._id }
@@ -137,20 +131,6 @@ export function buildSuiteHealthPoints(
     }
   }
   return points.sort((a, b) => a.date - b.date || a.runNumber - b.runNumber);
-}
-
-/** Points in one column, a later one replacing an earlier one per client. */
-function groupColumns(
-  points: readonly SuiteHealthPoint[],
-  columnOf: (point: SuiteHealthPoint) => string,
-): Map<string, Map<string, SuiteHealthPoint>> {
-  const columns = new Map<string, Map<string, SuiteHealthPoint>>();
-  for (const point of points) {
-    const cells = columns.get(columnOf(point)) ?? new Map();
-    cells.set(point.clientKey, point);
-    columns.set(columnOf(point), cells);
-  }
-  return columns;
 }
 
 function toGrid(columns: SuiteHealthColumn[]): SuiteHealthGrid {
@@ -183,61 +163,24 @@ function toGrid(columns: SuiteHealthColumn[]): SuiteHealthGrid {
 export function buildLatestBySuite(
   points: readonly SuiteHealthPoint[],
 ): SuiteHealthGrid {
-  const columns = [...groupColumns(points, (point) => point.suiteId)].map(
-    ([key, cells]) => {
-      const latest = [...cells.values()];
-      return {
-        key,
-        label: latest[0].suiteName,
-        date: Math.max(...latest.map((point) => point.date)),
-        cells,
-      };
-    },
-  );
-  return toGrid(
-    columns.sort((a, b) => b.date - a.date).slice(0, MAX_HEALTH_COLUMNS),
-  );
-}
-
-/** Every launch of one suite, oldest first. */
-export function buildSuiteOverTime(
-  points: readonly SuiteHealthPoint[],
-  suiteId: string,
-): SuiteHealthGrid {
-  const columns = [
-    ...groupColumns(
-      points.filter((point) => point.suiteId === suiteId),
-      (point) => point.launchId,
-    ),
-  ].map(([key, cells]) => {
-    const launch = [...cells.values()];
-    const byNumber = launch.sort((a, b) => a.runNumber - b.runNumber);
-    const first = byNumber[0];
-    const last = byNumber[byNumber.length - 1];
+  // Points come oldest first, so a client's later run replaces its earlier one.
+  const suites = new Map<string, Map<string, SuiteHealthPoint>>();
+  for (const point of points) {
+    const cells = suites.get(point.suiteId) ?? new Map();
+    cells.set(point.clientKey, point);
+    suites.set(point.suiteId, cells);
+  }
+  const columns = [...suites].map(([key, cells]) => {
+    const latest = [...cells.values()];
     return {
       key,
-      // Local agents launched together are separate runs in the table.
-      label:
-        first.runNumber === last.runNumber
-          ? first.runLabel
-          : `${first.runLabel}–${last.runNumber}`,
-      date: Math.max(...launch.map((point) => point.date)),
+      label: latest[0].suiteName,
+      date: Math.max(...latest.map((point) => point.date)),
       cells,
     };
   });
   return toGrid(
-    columns.sort((a, b) => a.date - b.date).slice(-MAX_HEALTH_COLUMNS),
-  );
-}
-
-export function isValidThreshold(
-  threshold: number | null,
-): threshold is number {
-  return (
-    threshold != null &&
-    Number.isFinite(threshold) &&
-    threshold >= 0 &&
-    threshold <= 100
+    columns.sort((a, b) => b.date - a.date).slice(0, MAX_HEALTH_COLUMNS),
   );
 }
 

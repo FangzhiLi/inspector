@@ -129,8 +129,6 @@ export const PROJECT_RUNS_PAGE_SIZE = 20;
 export interface ProjectRunRow {
   runSummary?: EvalSuiteRunListItem;
   runGroupId?: string | null;
-  /** Local runs only: agents launched together, listed as separate runs. */
-  launchGroupId?: string;
   /** Local runs only; cloud runs count theirs in the run's metrics. */
   erroredIterations?: number;
   serverNames?: string[];
@@ -966,7 +964,6 @@ export function ProjectRunsTable({
           failed={history.errorCount > 0}
           onRetry={history.retry}
           hostNamesById={hostNamesById}
-          suiteOverview={suiteOverview}
           onHoverRun={setHoveredHealthRun}
           onSelectRun={onSelectRun}
         />
