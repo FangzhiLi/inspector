@@ -34,6 +34,9 @@ const TONE: Record<LiveLogLine["tone"], string> = {
 const timeOf = (at: number | null) =>
   at === null ? "—" : new Date(at).toLocaleTimeString([], { hour12: false });
 
+/** The table head and the log head share it, so their rules line up. */
+const HEAD_HEIGHT = "h-10";
+
 function LaneLog({
   lane,
   onOpenRun,
@@ -45,47 +48,55 @@ function LaneLog({
 }) {
   const name = harnessDisplayName(lane.harnessId);
   return (
-    <aside className="flex min-w-0 flex-[1_1_20rem] flex-col border-t border-border lg:border-t-0 lg:border-l">
-      <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
-        <h3 className="text-sm font-semibold">{name}</h3>
-        <span
-          data-slot="section-label"
-          className="text-xs uppercase text-muted-foreground"
+    // Beside the lanes the log fills their height and scrolls, never stretching them.
+    <aside className="min-w-0 border-t border-border @[60rem]:relative @[60rem]:min-h-60 @[60rem]:w-80 @[60rem]:shrink-0 @[60rem]:border-t-0 @[60rem]:border-l">
+      <div className="flex flex-col @[60rem]:absolute @[60rem]:inset-0">
+        <div
+          className={cn(
+            HEAD_HEIGHT,
+            "flex shrink-0 items-center justify-between border-b border-border px-4",
+          )}
         >
-          Log
-        </span>
-      </div>
-      <ol
-        aria-label={`${name} log`}
-        className="flex max-h-72 min-h-40 flex-1 flex-col gap-1.5 overflow-y-auto px-4 py-3 font-mono text-xs leading-relaxed"
-      >
-        {lane.log.map((line, i) => (
-          <li key={i} className="grid grid-cols-[4.5rem_1fr] gap-2">
-            <span className="text-muted-foreground">{timeOf(line.at)}</span>
-            <span className={TONE[line.tone]}>{line.text}</span>
-          </li>
-        ))}
-      </ol>
-      <div className="border-t border-border p-3">
-        {lane.status === "running" ? (
-          <Button
-            variant="outline"
-            size="sm"
-            className="w-full text-destructive"
-            disabled={lane.stopping}
-            onClick={() => onStop([lane.runId])}
+          <h3 className="text-sm font-semibold">{name}</h3>
+          <span
+            data-slot="section-label"
+            className="text-xs uppercase text-muted-foreground"
           >
-            {lane.stopping ? "Stopping…" : `Stop ${name}`}
-          </Button>
-        ) : (
-          <Button
-            size="sm"
-            className="w-full"
-            onClick={() => onOpenRun(lane.runId)}
-          >
-            Open report
-          </Button>
-        )}
+            Log
+          </span>
+        </div>
+        <ol
+          aria-label={`${name} log`}
+          className="flex max-h-72 min-h-40 flex-1 flex-col gap-1.5 overflow-y-auto px-4 py-3 font-mono text-xs leading-relaxed @[60rem]:max-h-none @[60rem]:min-h-0"
+        >
+          {lane.log.map((line, i) => (
+            <li key={i} className="grid grid-cols-[4.5rem_1fr] gap-2">
+              <span className="text-muted-foreground">{timeOf(line.at)}</span>
+              <span className={TONE[line.tone]}>{line.text}</span>
+            </li>
+          ))}
+        </ol>
+        <div className="border-t border-border p-3">
+          {lane.status === "running" ? (
+            <Button
+              variant="outline"
+              size="sm"
+              className="w-full text-destructive"
+              disabled={lane.stopping}
+              onClick={() => onStop([lane.runId])}
+            >
+              {lane.stopping ? "Stopping…" : `Stop ${name}`}
+            </Button>
+          ) : (
+            <Button
+              size="sm"
+              className="w-full"
+              onClick={() => onOpenRun(lane.runId)}
+            >
+              Open report
+            </Button>
+          )}
+        </div>
       </div>
     </aside>
   );
@@ -158,7 +169,7 @@ export function LocalLivePanel({
   return (
     <section
       aria-labelledby="local-live-heading"
-      className="overflow-hidden rounded-lg border border-border bg-card"
+      className="@container overflow-hidden rounded-lg border border-border bg-card"
     >
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-border bg-muted/50 px-4 py-2.5">
         <h2
@@ -197,14 +208,15 @@ export function LocalLivePanel({
           </Button>
         )}
       </div>
-      <div className="flex flex-wrap">
-        <div className="min-w-0 flex-[999_1_40rem] overflow-x-auto">
+      <div className="flex flex-col @[60rem]:flex-row">
+        <div className="min-w-0 flex-1 overflow-x-auto">
           <div className="min-w-[47rem]">
             <div
               data-slot="table-head"
               className={cn(
                 LANE_GRID,
-                "border-b border-border py-2 text-xs font-medium uppercase text-muted-foreground",
+                HEAD_HEIGHT,
+                "border-b border-border text-xs font-medium uppercase text-muted-foreground",
               )}
             >
               <span>Client</span>
