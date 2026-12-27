@@ -1,32 +1,47 @@
 import { Check, X } from "lucide-react";
 import { cn } from "@mcpjam/design-system/cn";
 import { formatCompactNumber } from "@/components/evals/metric-strip-data";
-import type { LiveCellState, LiveLane } from "./local-live-model";
+import {
+  countsText,
+  type LiveCellState,
+  type LiveLane,
+} from "./local-live-model";
 import { harnessDisplayName } from "./suite-local-harness-prefs";
 
 /** Shared by the header row and each lane so the columns line up. */
 export const LANE_GRID =
-  "grid grid-cols-[10rem_minmax(15.5rem,1fr)_11rem_5rem_4.5rem_3.5rem] items-center gap-3 px-4";
+  "grid grid-cols-[9rem_minmax(9.5rem,1fr)_11rem_6rem_4.5rem_3.5rem] items-center gap-3 px-4";
 
 export const formatClock = (ms: number) => {
   const seconds = Math.floor(ms / 1000);
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 };
 
+// A cell that just got its result pops once.
+const SETTLED =
+  "motion-safe:animate-in motion-safe:zoom-in-50 motion-safe:duration-200";
+
 const CELL: Record<LiveCellState, string> = {
-  passed: "bg-success text-success-foreground",
-  failed: "bg-destructive text-destructive-foreground",
-  errored: "bg-destructive text-destructive-foreground",
-  // Gray and outlined: in progress, never mistaken for a result.
-  running:
-    "border-2 border-muted-foreground/60 bg-muted motion-safe:animate-pulse",
-  queued: "border border-border bg-card",
+  passed: `bg-success text-success-foreground ${SETTLED}`,
+  failed: `bg-destructive text-destructive-foreground ${SETTLED}`,
+  // Gray like Suite Health's Error: nothing was graded, so it is not a failure.
+  errored: `bg-muted-foreground/30 text-foreground ${SETTLED}`,
+  running: "bg-pending motion-safe:animate-pulse",
+  queued: "border border-input bg-card",
+  "not run": "border border-dashed border-muted-foreground/60",
 };
 
-export function Cell({ state }: { state: LiveCellState }) {
+export function Cell({
+  state,
+  title,
+}: {
+  state: LiveCellState;
+  title?: string;
+}) {
   return (
     <span
       data-state={state}
+      title={title}
       className={cn("flex size-4 items-center justify-center", CELL[state])}
     >
       {state === "passed" ? <Check className="size-3" strokeWidth={3} /> : null}
@@ -47,10 +62,11 @@ const LEGEND: LiveCellState[] = [
 ];
 
 /** What each cell means, under the lanes. */
-export function CellLegend() {
+export function CellLegend({ withNotRun }: { withNotRun: boolean }) {
+  const states: LiveCellState[] = withNotRun ? [...LEGEND, "not run"] : LEGEND;
   return (
     <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5 text-xs text-muted-foreground">
-      {LEGEND.map((state) => (
+      {states.map((state) => (
         <li key={state} className="flex items-center gap-1.5">
           <Cell state={state} />
           {state}
@@ -60,20 +76,85 @@ export function CellLegend() {
   );
 }
 
-function nowText(lane: LiveLane): { main: string; detail: string } {
-  const [first, ...rest] = lane.running;
-  if (first) {
+const joined = (...parts: (string | false)[]) =>
+  parts.filter(Boolean).join(" · ");
+
+function laneStatus(lane: LiveLane): {
+  main: string;
+  detail: string;
+  tone: string;
+} {
+  const tone = "text-foreground";
+  if (lane.stopping) {
     return {
-      main: `Case ${first.caseNumber} · iteration ${first.iteration}`,
-      detail:
-        rest.length > 0 ? `${first.title} · +${rest.length} more` : first.title,
+      main: "Stopping",
+      detail: joined(
+        lane.running > 0 && `Finishing ${lane.running}`,
+        lane.notRun > 0 && `${lane.notRun} won't run`,
+      ),
+      tone,
     };
   }
-  if (lane.status === "running") return { main: "Starting", detail: "" };
-  if (lane.status === "stopped") return { main: "Stopped", detail: "" };
-  if (lane.status === "errored") return { main: "Failed", detail: "" };
-  return { main: "Done", detail: "" };
+  if (lane.status === "running") {
+    return {
+      main: lane.running > 0 ? `${lane.running} running` : "Starting",
+      detail: lane.queued > 0 ? `${lane.queued} queued` : "",
+      tone,
+    };
+  }
+  if (lane.status === "stopped") {
+    return {
+      main: "Stopped",
+      detail: lane.notRun > 0 ? `${lane.notRun} not run` : "",
+      tone,
+    };
+  }
+  if (lane.status === "errored" || lane.errored === lane.total) {
+    return { main: "Errored", detail: "", tone: "text-destructive" };
+  }
+  return {
+    main: "Done",
+    detail: "",
+    tone: lane.passed === lane.total ? "text-success" : tone,
+  };
 }
+
+/** Why a client errored, under its row, so it shows without opening the log. */
+function LaneProblem({
+  name,
+  problem,
+  onViewLog,
+}: {
+  name: string;
+  problem: NonNullable<LiveLane["problem"]>;
+  /** Absent while the lane's log is already open. */
+  onViewLog?: () => void;
+}) {
+  return (
+    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 pb-2.5 text-xs text-destructive">
+      <p className="min-w-0 break-words">
+        <span className="font-semibold">
+          {problem.neverStarted
+            ? `Couldn't start ${name}.`
+            : `${name} hit an error.`}
+        </span>{" "}
+        {problem.cause}
+      </p>
+      {onViewLog ? (
+        <button
+          type="button"
+          onClick={onViewLog}
+          aria-label={`View log for ${name}`}
+          className="font-medium text-foreground underline underline-offset-4 hover:no-underline"
+        >
+          View log
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+const Empty = () => <span className="text-muted-foreground">—</span>;
 
 export function LocalLiveLane({
   lane,
@@ -84,67 +165,106 @@ export function LocalLiveLane({
   selected: boolean;
   onSelect: () => void;
 }) {
-  const now = nowText(lane);
+  const name = harnessDisplayName(lane.harnessId);
+  const status = laneStatus(lane);
   const cellsLabel = lane.cases
     .map((c, i) => `Case ${i + 1} ${c.title}: ${c.cells.join(", ")}.`)
     .join(" ");
   return (
-    <button
-      type="button"
+    <div
       data-slot="run-row"
       data-state={selected ? "selected" : undefined}
-      aria-pressed={selected}
-      onClick={onSelect}
       className={cn(
-        LANE_GRID,
-        "w-full border-b border-border py-3 text-left text-sm transition-colors hover:bg-muted/50",
+        "border-b border-border",
         selected && "bg-accent shadow-[inset_2px_0_0_var(--primary)]",
       )}
     >
-      <span className="flex min-w-0 flex-col">
-        <span className="truncate font-medium">
-          {harnessDisplayName(lane.harnessId)}
-        </span>
-        <span className="truncate text-xs text-muted-foreground">
-          {lane.model ?? "default model"}
-        </span>
-      </span>
-      <span
-        role="img"
-        className="flex flex-wrap items-center gap-2.5"
-        aria-label={cellsLabel}
+      <button
+        type="button"
+        aria-pressed={selected}
+        onClick={onSelect}
+        className={cn(
+          LANE_GRID,
+          "w-full py-3 text-left text-sm transition-colors",
+          !selected && "hover:bg-muted/50",
+        )}
       >
-        {lane.cases.map((c) => (
-          <span key={c.caseId} title={c.title} className="flex gap-[3px]">
-            {c.cells.map((state, i) => (
-              <Cell key={i} state={state} />
-            ))}
-          </span>
-        ))}
-      </span>
-      <span className="flex min-w-0 flex-col">
-        <span
-          className={cn(
-            "font-medium",
-            lane.status === "done" ? "text-success" : "text-foreground",
-          )}
-        >
-          {now.main}
-        </span>
-        {now.detail ? (
+        <span className="flex min-w-0 flex-col">
+          <span className="truncate font-medium">{name}</span>
           <span className="truncate text-xs text-muted-foreground">
-            {now.detail}
+            {lane.model ?? "default model"}
           </span>
-        ) : null}
-      </span>
-      <span className="font-mono text-xs">
-        <span className="text-success">{lane.passed} ✓</span>{" "}
-        <span className="text-destructive">{lane.failed} ✗</span>
-      </span>
-      <span className="font-mono text-xs">
-        {formatCompactNumber(lane.tokens)}
-      </span>
-      <span className="font-mono text-xs">{formatClock(lane.elapsedMs)}</span>
-    </button>
+        </span>
+        <span
+          role="img"
+          className="flex flex-wrap items-center gap-2.5"
+          aria-label={cellsLabel}
+        >
+          {lane.cases.map((c, caseIndex) => (
+            <span key={c.caseId} className="flex flex-wrap gap-[3px]">
+              {c.cells.map((state, i) => (
+                <Cell
+                  key={i}
+                  state={state}
+                  title={`Case ${caseIndex + 1} ${c.title} · iteration ${i + 1}: ${state}`}
+                />
+              ))}
+            </span>
+          ))}
+        </span>
+        <span className="flex min-w-0 flex-col">
+          <span className={cn("font-medium", status.tone)}>{status.main}</span>
+          {status.detail ? (
+            <span className="truncate text-xs text-muted-foreground">
+              {status.detail}
+            </span>
+          ) : null}
+        </span>
+        <LaneResult lane={lane} />
+        <span className="font-mono text-xs">
+          {lane.tokens > 0 ? formatCompactNumber(lane.tokens) : <Empty />}
+        </span>
+        <span className="font-mono text-xs">
+          {lane.status === "running" ? (
+            <Empty />
+          ) : (
+            formatClock(lane.elapsedMs)
+          )}
+        </span>
+      </button>
+      {lane.problem ? (
+        <LaneProblem
+          name={name}
+          problem={lane.problem}
+          onViewLog={selected ? undefined : onSelect}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+/** Passed, failed and errored counts, one per line, leaving out the zeros. */
+function LaneResult({ lane }: { lane: LiveLane }) {
+  const none = { passed: 0, failed: 0, errored: 0 };
+  const rows = [
+    { text: countsText({ ...none, passed: lane.passed }), tone: "text-success" },
+    {
+      text: countsText({ ...none, failed: lane.failed }),
+      tone: "text-destructive",
+    },
+    {
+      text: countsText({ ...none, errored: lane.errored }),
+      tone: "text-destructive",
+    },
+  ].filter((row) => row.text);
+  return (
+    <span className="flex flex-col text-xs font-medium">
+      {rows.length === 0 ? <Empty /> : null}
+      {rows.map((row) => (
+        <span key={row.text} className={row.tone}>
+          {row.text}
+        </span>
+      ))}
+    </span>
   );
 }

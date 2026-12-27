@@ -42,7 +42,7 @@ import type {
   StartLocalEvalRunInput,
 } from "./types.js";
 
-const activeRuns = new Map<string, { stop: boolean }>();
+const activeRuns = new Map<string, { stop: boolean; run: LocalEvalRun }>();
 const MAX_CONCURRENT_SESSIONS = 3;
 const VALID_POLICIES = new Set<LocalEvalPermissionPolicy>(["bypass", "approve", "deny"]);
 
@@ -414,6 +414,9 @@ export function stopLocalEvalRun(id: string): boolean {
   const handle = activeRuns.get(id);
   if (handle) {
     handle.stop = true;
+    // Iterations already running finish first, so readers need to know it is stopping.
+    handle.run.stopRequestedAt ??= Date.now();
+    saveLocalEvalRun(handle.run, "update");
     return true;
   }
   const stored = loadLocalEvalRun(id);
@@ -548,7 +551,7 @@ export function startLocalEvalRun(
   const run = buildQueuedRun({ suite, harnesses, input, trials, permissionPolicy });
 
   saveLocalEvalRun(run, "create");
-  const handle = { stop: false };
+  const handle = { stop: false, run };
   activeRuns.set(run.id, handle);
   void executeLocalEvalRun(run, suite.cases, input, permissionPolicy, handle, options).finally(
     () => {
@@ -595,7 +598,7 @@ export function startLocalEvalLaunch(
       launchGroupId,
     });
     saveLocalEvalRun(run, "create");
-    const handle = { stop: false };
+    const handle = { stop: false, run };
     activeRuns.set(run.id, handle);
     void executeLocalEvalRun(
       run,

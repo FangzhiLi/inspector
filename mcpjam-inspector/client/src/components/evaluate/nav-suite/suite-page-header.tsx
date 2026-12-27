@@ -18,23 +18,27 @@ import { cn } from "@/lib/utils";
 export function SuiteRunButton({
   blockedReason,
   busy,
+  inProgress = false,
   onRun,
   large = false,
 }: {
   blockedReason: string | null;
   busy: boolean;
+  /** A run of this suite is going; the button says so instead of "Run". */
+  inProgress?: boolean;
   onRun: () => void;
   /** The no-runs panel's call to action; the header's is small. */
   large?: boolean;
 }) {
   const icon = cn("shrink-0", large ? "size-4" : "h-3.5 w-3.5");
+  const label = inProgress ? "Run in progress" : "Run";
   const button = (
     <Button
       type="button"
       size={large ? "lg" : "sm"}
       className={large ? "gap-2" : "h-8 gap-1.5"}
       disabled={Boolean(blockedReason)}
-      aria-label="Run"
+      aria-label={label}
       aria-busy={busy}
       title={
         blockedReason ? undefined : "Pick clients, models and iterations, then run"
@@ -43,10 +47,10 @@ export function SuiteRunButton({
     >
       {busy ? (
         <Loader2 className={cn(icon, "animate-spin")} aria-hidden />
-      ) : (
+      ) : inProgress ? null : (
         <Play className={icon} aria-hidden />
       )}
-      Run
+      {label}
     </Button>
   );
   if (!blockedReason) return button;
@@ -74,6 +78,7 @@ export function SuitePageHeader({
   share,
   runBlockedReason,
   runBusy,
+  runInProgress,
   onRun,
   runsAs,
 }: {
@@ -92,6 +97,7 @@ export function SuitePageHeader({
   share?: ReactNode;
   runBlockedReason: string | null;
   runBusy: boolean;
+  runInProgress?: boolean;
   onRun: () => void;
   /** "Runs as you · …" under the name, when the suite's accounts are chosen. */
   runsAs?: ReactNode;
@@ -152,6 +158,7 @@ export function SuitePageHeader({
         <SuiteRunButton
           blockedReason={runBlockedReason}
           busy={runBusy}
+          inProgress={runInProgress}
           onRun={onRun}
         />
       </div>

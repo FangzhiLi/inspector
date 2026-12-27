@@ -4,7 +4,11 @@ import type {
   LocalEvalRun,
   LocalEvalRunSummary,
 } from "../local-evals-api";
-import { buildLiveLanes, liveLaunchGroup } from "../local-live-model";
+import {
+  buildLiveLanes,
+  innermostCause,
+  liveLaunchGroup,
+} from "../local-live-model";
 
 function result(
   caseId: string,
@@ -120,14 +124,78 @@ describe("buildLiveLanes", () => {
     expect(lane.tokens).toBe(5240);
   });
 
-  it("names what is running now by case number and iteration", () => {
+  it("counts what is running and queued", () => {
     const [lane] = buildLiveLanes(run(twoCasesTwoIterations()), 1030);
-    expect(lane.running).toEqual([
-      { caseNumber: 1, title: "Title a", iteration: 2 },
+    expect(lane).toMatchObject({ running: 1, queued: 1, notRun: 0 });
+  });
+
+  it("marks queued iterations as not run once a stop is requested", () => {
+    const [lane] = buildLiveLanes(
+      run(twoCasesTwoIterations(), { stopRequestedAt: 1025 }),
+      1030,
+    );
+    expect(lane).toMatchObject({
+      stopping: true,
+      running: 1,
+      queued: 0,
+      notRun: 1,
+      done: 2,
+    });
+    expect(lane.cases[1].cells).toEqual(["failed", "not run"]);
+    expect(lane.log.at(-1)).toEqual({
+      at: 1025,
+      tone: "info",
+      text: "Stopping once the running iterations finish",
+    });
+  });
+
+  it("logs an iteration that finished after the stop below the stop", () => {
+    const results = twoCasesTwoIterations();
+    results[2] = result("a", 2, passed(1040));
+    const [lane] = buildLiveLanes(
+      run(results, {
+        status: "stopped",
+        stopRequestedAt: 1025,
+        updatedAt: 1041,
+      }),
+      9999,
+    );
+    expect(lane.stopping).toBe(false);
+    expect(lane.log.slice(-3).map((line) => line.text)).toEqual([
+      "Stopping once the running iterations finish",
+      "Case 1 · iteration 2 passed · 2 tool calls",
+      "Stopped · 2 passed · 1 failed",
     ]);
   });
 
-  it("counts an errored agent run as a failure with its own cell", () => {
+  it("writes a repeated error once and gives its cause for the row", () => {
+    const error =
+      "ACP connection closed (Failed to start ACP server: Error: token lookup timed out after 5 seconds (-32603))";
+    const errored = (at: number) => ({
+      status: "errored" as const,
+      error,
+      finishedAt: at,
+    });
+    const [lane] = buildLiveLanes(
+      run([result("a", 1, errored(1010)), result("a", 2, errored(1012))]),
+      1030,
+    );
+    expect(lane.problem).toEqual({
+      neverStarted: true,
+      cause: "token lookup timed out after 5 seconds.",
+    });
+    expect(lane.log.slice(1).map((line) => line.text)).toEqual([
+      `Case 1 · iteration 1 errored: ${error}`,
+      "Case 1 · iteration 2 errored: same error",
+    ]);
+  });
+
+  it("has no problem to show for a wrong answer", () => {
+    const [lane] = buildLiveLanes(run(twoCasesTwoIterations()), 1030);
+    expect(lane.problem).toBeNull();
+  });
+
+  it("counts an errored agent run apart from a failed one", () => {
     const [lane] = buildLiveLanes(
       run([result("a", 1, { status: "errored", error: "turn timed out" })], {
         trials: 1,
@@ -135,7 +203,7 @@ describe("buildLiveLanes", () => {
       1030,
     );
     expect(lane.cases[0].cells).toEqual(["errored"]);
-    expect(lane).toMatchObject({ done: 1, passed: 0, failed: 1 });
+    expect(lane).toMatchObject({ done: 1, failed: 0, errored: 1 });
   });
 
   it("writes the log in time order, with why each failure failed", () => {
@@ -213,6 +281,16 @@ function summary(
     summaries: [],
   };
 }
+
+describe("innermostCause", () => {
+  it.each([
+    ["codex timed out after 120s.", "codex timed out after 120s."],
+    ["Request failed: status: 401", "status: 401."],
+    ["Spawn failed: agent quit early (exit code 1)", "agent quit early (exit code 1)."],
+  ])("shortens %j", (message, cause) => {
+    expect(innermostCause(message)).toBe(cause);
+  });
+});
 
 describe("liveLaunchGroup", () => {
   it("returns every run of the latest launch while one of them runs", () => {

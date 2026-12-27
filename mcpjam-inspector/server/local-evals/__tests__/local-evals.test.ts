@@ -776,6 +776,11 @@ describe("local eval suite store and multi-harness runner", () => {
       expect(stopLocalEvalRun(deleted.id)).toBe(true);
       expect(deleteLocalEvalRun(deleted.id)).toBe(true);
       expect(stopLocalEvalRun(stopped.id)).toBe(true);
+      // Still running until the reply lands, but readers can already tell.
+      expect(loadLocalEvalRun(stopped.id)).toMatchObject({
+        status: "running",
+        stopRequestedAt: expect.any(Number),
+      });
       expect(loadLocalEvalRun(deleted.id)).toBeNull();
     } finally {
       reply.resolve("end_turn");

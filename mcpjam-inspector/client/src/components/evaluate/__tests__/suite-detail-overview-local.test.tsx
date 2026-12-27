@@ -188,6 +188,22 @@ describe("SuiteDetailOverview — local results", () => {
     expect(screen.queryByText("No runs yet")).toBeNull();
   });
 
+  it.each([undefined, true])(
+    "holds Run while a local launch runs (new suite page: %s)",
+    (resultsPage) => {
+      flags.resultsPage = resultsPage;
+      const running = { ...summary("leval_c", 3), status: "running" as const };
+      vi.mocked(useSuiteLocalRuns).mockReturnValue({
+        ...vi.mocked(useSuiteLocalRuns)("lsuite_math", "Math"),
+        localRuns: [running, ...localRuns],
+      });
+      render("lsuite_math");
+      expect(
+        screen.getByRole("button", { name: /^Run( in progress)?$/ }),
+      ).toBeDisabled();
+    },
+  );
+
   it("leaves the Commit column out of a local suite's Runs table", () => {
     render("lsuite_math");
     expect(screen.queryByRole("columnheader", { name: "Commit" })).toBeNull();

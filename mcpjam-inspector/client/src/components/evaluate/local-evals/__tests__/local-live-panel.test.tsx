@@ -73,6 +73,8 @@ function run(
   };
 }
 
+const NO_TOKENS = { inputTokens: 0, outputTokens: 0, cachedReadTokens: 0 };
+
 const summaryOf = (r: LocalEvalRun): LocalEvalRunSummary => ({
   id: r.id,
   launchGroupId: r.launchGroupId,
@@ -125,7 +127,7 @@ describe("LocalLivePanel", () => {
   it("shows one lane per client with what it is running now", async () => {
     renderPanel([codexRunning(), claudeDone()]);
     const codex = await screen.findByRole("button", { name: /^Codex/ });
-    expect(codex).toHaveTextContent("Case 2 · iteration 1");
+    expect(codex).toHaveTextContent("1 running");
     expect(
       within(codex).getByLabelText(
         "Case 1 Draw a: passed. Case 2 Draw b: running.",
@@ -149,6 +151,69 @@ describe("LocalLivePanel", () => {
     ).toHaveTextContent(
       "Case 2 · iteration 1 failed: create_view was never called",
     );
+  });
+
+  it("says why a client errored without opening its log", async () => {
+    const error =
+      "ACP connection closed (Failed to start ACP server: Error: token lookup timed out)";
+    renderPanel([
+      codexRunning(),
+      run("leval_2", "copilot", "done", [
+        { status: "errored", error, usage: NO_TOKENS },
+        { status: "errored", error, usage: NO_TOKENS },
+      ]),
+    ]);
+    const copilot = await screen.findByRole("button", { name: /Errored/ });
+    expect(copilot).toHaveTextContent("2 errors");
+    expect(copilot).not.toHaveTextContent("Done");
+    expect(screen.getByText("Couldn't start Copilot.")).toBeInTheDocument();
+    expect(screen.getByText(/^token lookup timed out\.$/)).toBeInTheDocument();
+    await userEvent
+      .setup()
+      .click(screen.getByRole("button", { name: "View log for Copilot" }));
+    expect(
+      screen.getByRole("list", { name: "Copilot log" }),
+    ).toHaveTextContent(error);
+    expect(
+      screen.queryByRole("button", { name: "View log for Copilot" }),
+    ).toBeNull();
+  });
+
+  it("shows no tokens or time until there are some", async () => {
+    renderPanel([
+      run("leval_1", "codex", "running", [
+        { status: "running", usage: NO_TOKENS },
+        { usage: NO_TOKENS },
+      ]),
+    ]);
+    const codex = await screen.findByRole("button", { name: /^Codex/ });
+    expect(codex).toHaveTextContent(/1 running1 queued———$/);
+  });
+
+  it("shows a stop at once, and goes back if it fails", async () => {
+    let fail = (_: Error) => {};
+    api.stop.mockReturnValue(
+      new Promise((_, reject) => {
+        fail = reject;
+      }),
+    );
+    renderPanel([
+      run("leval_1", "codex", "running", [{ status: "running" }, {}]),
+    ]);
+    await userEvent
+      .setup()
+      .click(await screen.findByRole("button", { name: "Stop all" }));
+    const codex = screen.getByRole("button", { name: /^Codex/ });
+    expect(codex).toHaveTextContent("Finishing 1 · 1 won't run");
+    expect(
+      screen.getByRole("heading", { name: /^Stopping · started/ }),
+    ).toBeInTheDocument();
+    for (const button of screen.getAllByRole("button", { name: "Stopping…" }))
+      expect(button).toBeDisabled();
+    fail(new Error("offline"));
+    expect(
+      await screen.findByRole("button", { name: "Stop all" }),
+    ).toBeEnabled();
   });
 
   it("stops every running client from Stop all", async () => {

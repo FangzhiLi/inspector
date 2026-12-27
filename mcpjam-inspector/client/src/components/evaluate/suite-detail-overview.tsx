@@ -578,7 +578,14 @@ export function SuiteDetailOverview({
     runningTestCase: runningTestCaseId != null,
     evalRunsDisabledReason,
   });
-  const runDisabled = Boolean(runBlockedReason);
+  // The server takes one local launch at a time and refuses a second.
+  const localRunInProgress =
+    isLocalSuite && localRuns.some((run) => run.status === "running");
+  const launchBlockedReason =
+    runBlockedReason ??
+    (localRunInProgress
+      ? "A run is in progress. Stop it or wait for it to finish."
+      : null);
   const hasCases = cases.length > 0;
   const canDeleteCases = Boolean(
     onDeleteTestCasesBatch && !readOnlyConfig && !configLocked,
@@ -796,7 +803,7 @@ export function SuiteDetailOverview({
       type="button"
       size="sm"
       className="h-8 gap-1.5"
-      disabled={runDisabled}
+      disabled={Boolean(launchBlockedReason)}
       aria-label="Run"
       aria-busy={isRerunning}
       onClick={() => setReviewRun(true)}
@@ -885,7 +892,7 @@ export function SuiteDetailOverview({
             if (tab === "test-cases") onViewChange?.("runs");
           }}
           onEditSettings={readOnlyConfig ? undefined : onEditSuite}
-          disabledReason={runBlockedReason}
+          disabledReason={launchBlockedReason}
         />
       )}
       {resultsPageEnabled ? (
@@ -903,8 +910,9 @@ export function SuiteDetailOverview({
           onDuplicate={onDuplicateSuite}
           cancel={cancelButton}
           share={share}
-          runBlockedReason={runBlockedReason}
+          runBlockedReason={launchBlockedReason}
           runBusy={isRerunning}
+          runInProgress={localRunInProgress}
           onRun={() => setReviewRun(true)}
           runsAs={
             <SuiteRunsAsLine
@@ -969,7 +977,7 @@ export function SuiteDetailOverview({
             {projectId && !runBlockedReason ? (
               <EvalsRunInCi projectId={projectId} suiteId={suite._id} />
             ) : null}
-            {runDisabled && runBlockedReason ? (
+            {launchBlockedReason ? (
               <Tooltip>
                 <TooltipTrigger asChild>
                   <span className="inline-flex">{runButton}</span>
@@ -979,7 +987,7 @@ export function SuiteDetailOverview({
                   side="bottom"
                   className="max-w-[16rem]"
                 >
-                  {runBlockedReason}
+                  {launchBlockedReason}
                 </TooltipContent>
               </Tooltip>
             ) : (

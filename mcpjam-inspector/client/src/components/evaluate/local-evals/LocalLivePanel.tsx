@@ -17,6 +17,7 @@ import {
 } from "./LocalLiveLane";
 import {
   buildLiveLanes,
+  countsText,
   type LiveLane,
   type LiveLogLine,
 } from "./local-live-model";
@@ -71,9 +72,10 @@ function LaneLog({
             variant="outline"
             size="sm"
             className="w-full text-destructive"
+            disabled={lane.stopping}
             onClick={() => onStop([lane.runId])}
           >
-            Stop {name}
+            {lane.stopping ? "Stopping…" : `Stop ${name}`}
           </Button>
         ) : (
           <Button
@@ -99,7 +101,13 @@ export function LocalLivePanel({
   /** After a stop request, so the run list reloads. */
   onStopped: () => void;
 }) {
-  const { runs, dismiss } = useLiveLocalRuns(summaries);
+  const live = useLiveLocalRuns(summaries);
+  // Shows a stop at once; the run itself reports it a poll later.
+  const [stopAsked, setStopAsked] = useState<Record<string, number>>({});
+  const runs = live.runs.map((run) => ({
+    ...run,
+    stopRequestedAt: run.stopRequestedAt ?? stopAsked[run.id],
+  }));
   const running = runs.filter((run) => run.status === "running");
   // The elapsed clocks tick while something runs.
   useTick(1000, running.length > 0);
@@ -111,9 +119,17 @@ export function LocalLivePanel({
   const done = lanes.reduce((n, lane) => n + lane.done, 0);
   const total = lanes.reduce((n, lane) => n + lane.total, 0);
   const passed = lanes.reduce((n, lane) => n + lane.passed, 0);
+  const failed = lanes.reduce((n, lane) => n + lane.failed, 0);
+  const errored = lanes.reduce((n, lane) => n + lane.errored, 0);
+  const finishing = lanes.reduce((n, lane) => n + lane.running, 0);
   const elapsed = Math.max(...lanes.map((lane) => lane.elapsedMs));
 
   const finished = running.length === 0;
+  const stopping = !finished && running.every((run) => run.stopRequestedAt);
+  const misses = countsText({ passed: 0, failed, errored });
+  const summary = finished
+    ? [`${passed} of ${total} passed`, misses]
+    : [`${done} / ${total} done`, stopping && `finishing ${finishing}`];
 
   const keyOf = (lane: LiveLane) => `${lane.runId}:${lane.harnessId}`;
   const selected =
@@ -121,9 +137,15 @@ export function LocalLivePanel({
     lanes.find((lane) => lane.status === "running") ??
     lanes[0];
   const stop = async (runIds: string[]) => {
+    const at = Date.now();
+    setStopAsked((asked) => ({
+      ...asked,
+      ...Object.fromEntries(runIds.map((id) => [id, at])),
+    }));
     try {
       await Promise.all(runIds.map((id) => stopLocalEvalRun(id)));
     } catch (error) {
+      setStopAsked({});
       toast.error(
         `Couldn't stop the run: ${error instanceof Error ? error.message : String(error)}`,
       );
@@ -144,7 +166,7 @@ export function LocalLivePanel({
           data-slot="section-label"
           className="text-xs font-semibold uppercase tracking-wide text-foreground"
         >
-          {finished ? "Finished" : "Live"} · started{" "}
+          {finished ? "Finished" : stopping ? "Stopping" : "Live"} · started{" "}
           {new Date(runs[0].createdAt).toLocaleTimeString([], {
             hour: "numeric",
             minute: "2-digit",
@@ -157,13 +179,10 @@ export function LocalLivePanel({
         </span>
         <span className="flex-1" />
         <span className="font-mono text-xs">
-          {finished
-            ? `${passed} of ${total} passed`
-            : `${done} / ${total} done`}{" "}
-          · {formatClock(elapsed)}
+          {[...summary, formatClock(elapsed)].filter(Boolean).join(" · ")}
         </span>
         {finished ? (
-          <Button variant="outline" size="sm" onClick={dismiss}>
+          <Button variant="outline" size="sm" onClick={live.dismiss}>
             Dismiss
           </Button>
         ) : (
@@ -171,15 +190,16 @@ export function LocalLivePanel({
             variant="outline"
             size="sm"
             className="text-destructive"
+            disabled={stopping}
             onClick={() => void stop(running.map((run) => run.id))}
           >
-            Stop all
+            {stopping ? "Stopping…" : "Stop all"}
           </Button>
         )}
       </div>
       <div className="flex flex-wrap">
         <div className="min-w-0 flex-[999_1_40rem] overflow-x-auto">
-          <div className="min-w-[48rem]">
+          <div className="min-w-[47rem]">
             <div
               data-slot="table-head"
               className={cn(
@@ -189,7 +209,7 @@ export function LocalLivePanel({
             >
               <span>Client</span>
               <span>Cases × iterations</span>
-              <span>Now</span>
+              <span>Status</span>
               <span>Result</span>
               <span>Tokens</span>
               <span>Time</span>
@@ -202,7 +222,7 @@ export function LocalLivePanel({
                 onSelect={() => setPicked(keyOf(lane))}
               />
             ))}
-            <CellLegend />
+            <CellLegend withNotRun={lanes.some((lane) => lane.notRun > 0)} />
           </div>
         </div>
         <LaneLog
