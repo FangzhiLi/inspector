@@ -212,8 +212,8 @@ export function SuiteHealth({
                 data-testid="suite-health-selected"
               >
                 <span className="font-semibold">
-                  {selected.clientName} · {selected.suiteName} #
-                  {selected.runNumber}
+                  {selected.clientName} · {selected.suiteName} · Run{" "}
+                  {selected.runLabel}
                 </span>
                 <span className="text-muted-foreground">
                   {describeHealthPoint(selected)}

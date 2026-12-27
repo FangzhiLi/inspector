@@ -11,6 +11,7 @@ import type { ProjectRunRow } from "../evals/project-runs-table";
 import { isActiveRun } from "../evals/run-metrics";
 import type { ProjectRunHistoryDetail } from "../evals/use-project-run-history";
 import type { EvalSuiteRunListItem } from "../evals/types";
+import { isLocalEvalRunId } from "./local-evals/local-evals-api";
 
 export interface SuiteHealthPoint {
   /** The Runs table's launch key, so hovering a cell can highlight its row. */
@@ -22,6 +23,8 @@ export interface SuiteHealthPoint {
   clientKey: string;
   clientName: string;
   runNumber: number;
+  /** As the Runs table writes it: "L13" for a local run, "#13" for a cloud one. */
+  runLabel: string;
   /** ms epoch. */
   date: number;
   passed: number;
@@ -117,6 +120,7 @@ export function buildSuiteHealthPoints(
           clientKey,
           clientName: runClientIdentity(run, hostNamesById).name,
           runNumber: representative.runNumber,
+          runLabel: `${isLocalEvalRunId(representative._id) ? "L" : "#"}${representative.runNumber}`,
           date: Math.max(...members.map((row) => row.createdAt)),
           passed: stats.passed,
           total: stats.total,
@@ -207,13 +211,16 @@ export function buildSuiteOverTime(
     ),
   ].map(([key, cells]) => {
     const launch = [...cells.values()];
-    const numbers = launch.map((point) => point.runNumber);
-    const first = Math.min(...numbers);
-    const last = Math.max(...numbers);
+    const byNumber = launch.sort((a, b) => a.runNumber - b.runNumber);
+    const first = byNumber[0];
+    const last = byNumber[byNumber.length - 1];
     return {
       key,
       // Local agents launched together are separate runs in the table.
-      label: first === last ? `#${first}` : `#${first}–${last}`,
+      label:
+        first.runNumber === last.runNumber
+          ? first.runLabel
+          : `${first.runLabel}–${last.runNumber}`,
       date: Math.max(...launch.map((point) => point.date)),
       cells,
     };

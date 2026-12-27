@@ -257,6 +257,23 @@ describe("Suite Health grids", () => {
     ]);
   });
 
+  it("numbers local runs the way the Runs table does", () => {
+    const data = fixture();
+    setClient(data, "new", "Cursor");
+    for (const [index, id] of ["leval_a", "leval_b"].entries()) {
+      const row = data.rows[index];
+      const detail = data.details.get(row._id)!;
+      row._id = detail.run._id = id;
+      row.launchGroupId = "local-launch";
+      data.details.set(id, detail);
+    }
+    const points = buildSuiteHealthPoints(data.rows, data.details);
+    expect(points.map((point) => point.runLabel)).toEqual(["#1", "L1", "L2"]);
+    expect(
+      buildSuiteOverTime(points, "s1").columns.map((column) => column.label),
+    ).toEqual(["L1–2"]);
+  });
+
   it("does not round a near miss to a perfect score", () => {
     expect([0, 0.2, 49.6, 99.7, 100].map(healthRateLabel)).toEqual([
       "0%",
@@ -294,9 +311,9 @@ describe("Suite Health", () => {
     const user = userEvent.setup();
     renderCard(fixture(), { onSelectRun });
     const selected = screen.getByTestId("suite-health-selected");
-    expect(selected).toHaveTextContent("Amazon #2");
+    expect(selected).toHaveTextContent("Amazon · Run #2");
     await user.click(screen.getByRole("button", { name: /Excalidraw: / }));
-    expect(selected).toHaveTextContent("Excalidraw #1");
+    expect(selected).toHaveTextContent("Excalidraw · Run #1");
     expect(selected).toHaveTextContent("33% · 1 of 3 iterations passed");
     expect(onSelectRun).not.toHaveBeenCalled();
     await user.click(screen.getByRole("button", { name: "Open run" }));
