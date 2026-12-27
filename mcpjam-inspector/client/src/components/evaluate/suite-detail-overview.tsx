@@ -108,7 +108,7 @@ import { SuiteNoRunsEmpty } from "./nav-suite/suite-runs-health";
 import { SuitePageTabs, type SuitePageTab } from "./nav-suite/suite-page-tabs";
 import { useSuitePageViewed } from "./nav-suite/use-suite-page-viewed";
 import { newestLaunchPills } from "./nav-suite/newest-launch-pills";
-import { SuitePills } from "./landing/suite-pills";
+import { SuiteClientIcons, SuitePills } from "./landing/suite-pills";
 import { resolveSuitePassThreshold } from "./run-compare-lanes-model";
 import { useSuiteResultsPageEnabled } from "@/hooks/use-suite-results-page-enabled";
 import { CI_OWNED_REASON_COPY } from "@/lib/evals/is-ci-owned-suite";
@@ -544,6 +544,7 @@ export function SuiteDetailOverview({
     [rowMap, effectiveClient, effectiveModel],
   );
 
+  const headerPills = mergeHeaderPills(newestLaunchPills(runs, hostNamesById));
   const testCaseRows = useMemo(() => buildSuiteTestCaseRows(cases), [cases]);
   // Cloud suites can hold local runs too; they keep their own page.
   const isLocalSuite = isLocalEvalSuiteId(suite._id);
@@ -898,7 +899,13 @@ export function SuiteDetailOverview({
       {resultsPageEnabled ? (
         <SuitePageHeader
           name={suite.name}
-          pills={<SuitePills {...mergeHeaderPills(newestLaunchPills(runs, hostNamesById))} />}
+          pills={
+            isLocalSuite ? (
+              <SuiteClientIcons clients={headerPills.clients} />
+            ) : (
+              <SuitePills {...headerPills} />
+            )
+          }
           review={resumeImportButton}
           onOpenSettings={openSettings}
           runInCi={

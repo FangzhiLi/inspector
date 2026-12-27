@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { renderWithProviders, screen } from "@/test";
+import { renderWithProviders, screen, within } from "@/test";
 import { SuiteDetailOverview } from "../suite-detail-overview";
 import { useSuiteLocalRuns } from "../local-evals/use-local-eval-hooks";
 import { useLatestLocalRuns } from "../local-evals/use-latest-local-runs";
@@ -203,6 +203,41 @@ describe("SuiteDetailOverview — local results", () => {
       ).toBeDisabled();
     },
   );
+
+  it("shows a local suite's clients as logos and leaves out the models", () => {
+    flags.resultsPage = true;
+    vi.mocked(useSuiteLocalRuns).mockReturnValue({
+      ...vi.mocked(useSuiteLocalRuns)("lsuite_math", "Math"),
+      mergeHeaderPills: () => ({
+        models: ["model-a"],
+        clients: ["Codex", "Copilot"],
+      }),
+    });
+    render("lsuite_math");
+    const header = screen.getByTestId("suite-page-header");
+    const clients = within(header).getByRole("list", { name: "Clients" });
+    expect(
+      within(clients)
+        .getAllByRole("img")
+        .map((logo) => logo.getAttribute("alt")),
+    ).toEqual(["Codex", "Copilot"]);
+    expect(header).not.toHaveTextContent("model-a");
+  });
+
+  it("keeps the model and client pills on a cloud suite", () => {
+    flags.resultsPage = true;
+    vi.mocked(useSuiteLocalRuns).mockReturnValue({
+      ...vi.mocked(useSuiteLocalRuns)("suite-1", "Math"),
+      mergeHeaderPills: () => ({
+        models: ["model-a"],
+        clients: ["Codex", "Copilot"],
+      }),
+    });
+    render("suite-1");
+    const header = screen.getByTestId("suite-page-header");
+    expect(header).toHaveTextContent("model-a");
+    expect(header).toHaveTextContent("Codex +1");
+  });
 
   it("leaves the Commit column out of a local suite's Runs table", () => {
     render("lsuite_math");

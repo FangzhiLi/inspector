@@ -1,5 +1,10 @@
 import { useContext } from "react";
 import { Cpu } from "lucide-react";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@mcpjam/design-system/tooltip";
 import { resolveHostLogoByName } from "@/lib/host-logo";
 import {
   ModelDisplayNamesContext,
@@ -64,5 +69,36 @@ export function SuitePills({
         </span>
       ) : null}
     </span>
+  );
+}
+
+/**
+ * A local suite's clients, each as its logo with its name on hover. Models are
+ * left out: each client picks its own, and the runs below name them side by side.
+ */
+export function SuiteClientIcons({ clients }: { clients: string[] }) {
+  const themeMode = usePreferencesStore((s) => s.themeMode);
+  if (clients.length === 0) return null;
+  return (
+    <ul aria-label="Clients" className="flex items-center gap-1">
+      {clients.map((client) => (
+        <li key={client} className="flex">
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <span className="inline-flex size-6 items-center justify-center rounded-md border border-border bg-background">
+                <img
+                  src={resolveHostLogoByName(client, themeMode)}
+                  alt={client}
+                  className="size-3.5 object-contain"
+                />
+              </span>
+            </TooltipTrigger>
+            <TooltipContent variant="muted" side="bottom">
+              {client}
+            </TooltipContent>
+          </Tooltip>
+        </li>
+      ))}
+    </ul>
   );
 }
