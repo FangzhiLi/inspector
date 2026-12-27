@@ -34,3 +34,16 @@ export function runPickState(
   }
   return { checked: false, disabled: false, label };
 }
+
+export type PickedRun = { id: string; name: string };
+
+/** The ticked runs with their names, in the order ticked; deleted runs drop out. */
+export function pickedRuns(
+  picked: readonly string[],
+  rows: readonly { _id: string; name?: string | null }[],
+): PickedRun[] {
+  return picked.flatMap((id) => {
+    const row = rows.find((candidate) => candidate._id === id);
+    return row ? [{ id, name: row.name ?? "Local" }] : [];
+  });
+}

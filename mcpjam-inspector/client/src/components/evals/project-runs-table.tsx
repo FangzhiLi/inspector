@@ -993,6 +993,7 @@ export function ProjectRunsTable({
                 {evaluateLayout ? "Runs" : "All Runs"}
               </h2>
             )}
+            {runPicks.bar}
           </div>
           <div className="ml-auto flex min-w-0 max-w-full flex-wrap items-center justify-end gap-1.5">
             {isFiltering && (
@@ -1248,7 +1249,6 @@ export function ProjectRunsTable({
             evaluateLayout && "rounded-lg border border-border",
           )}
         >
-          {runPicks.bar}
           <RunHistoryTable aria-label="Project runs">
             {evaluateLayout ? (
               <EvaluateHistoryHeader

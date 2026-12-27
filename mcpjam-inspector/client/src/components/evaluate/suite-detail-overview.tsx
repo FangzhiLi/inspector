@@ -122,6 +122,7 @@ import { useRunPicks } from "./local-evals/use-run-picks";
 import { LocalLivePanel } from "./local-evals/LocalLivePanel";
 import { liveLaunchGroup } from "./local-evals/local-live-model";
 import { LocalRunPickBar } from "./local-evals/LocalRunPickBar";
+import { pickedRuns } from "./local-evals/run-pick-rules";
 
 export const SUITE_EMPTY_CASES_TITLE = "No cases yet";
 export const SUITE_EMPTY_CASES_DESCRIPTION =
@@ -1022,7 +1023,19 @@ export function SuiteDetailOverview({
           data-testid="suite-detail-run-history"
         >
           <div className={runHistoryToolbarClass}>
-            <h3 className="text-xs font-semibold text-foreground">Runs</h3>
+            <div className="flex min-w-0 flex-wrap items-center gap-3">
+              <h3 className="text-xs font-semibold text-foreground">Runs</h3>
+              {canPickRuns && onCompareRuns ? (
+                <LocalRunPickBar
+                  picked={pickedRuns(
+                    runPicks.picked,
+                    projectedLocalRuns.map((entry) => entry.projectRow),
+                  )}
+                  onCompare={onCompareRuns}
+                  onClear={runPicks.clear}
+                />
+              ) : null}
+            </div>
             {historyRows.length > 0 ? (
               <div className="flex flex-wrap items-center gap-2">
                 {filterOptions.clients.length > 0 && (
@@ -1069,12 +1082,6 @@ export function SuiteDetailOverview({
             </div>
           ) : (
             <div className="@container/run-history overflow-x-auto bg-card">
-              {canPickRuns && onCompareRuns ? (
-                <LocalRunPickBar
-                  picked={runPicks.picked}
-                  onCompare={onCompareRuns}
-                />
-              ) : null}
               <RunHistoryTable aria-label="Suite run history">
                 <EvaluateHistoryHeader
                   pickable={canPickRuns}

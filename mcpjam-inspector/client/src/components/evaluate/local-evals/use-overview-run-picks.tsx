@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import type { ProjectRunRow } from "@/components/evals/project-runs-table";
 import { LocalRunPickBar } from "./LocalRunPickBar";
-import { runPickState } from "./run-pick-rules";
+import { pickedRuns, runPickState } from "./run-pick-rules";
 import { useRunPicks } from "./use-run-picks";
 
 export type CompareRunsArgs = { suiteId: string; aRunId: string; bRunId: string };
@@ -14,20 +14,21 @@ export function useOverviewRunPicks(
   localRows: readonly ProjectRunRow[],
   onCompareRuns?: (args: CompareRunsArgs) => void,
 ) {
-  const { picked: ticked, toggle } = useRunPicks();
+  const { picked: ticked, toggle, clear } = useRunPicks();
   const suiteOf = useMemo(
     () => new Map(localRows.map((row) => [row._id, row.suiteId])),
     [localRows],
   );
-  // A deleted run drops out of the picks.
-  const picked = ticked.filter((id) => suiteOf.has(id));
+  const pickedRows = pickedRuns(ticked, localRows);
+  const picked = pickedRows.map((run) => run.id);
   const enabled = Boolean(onCompareRuns) && localRows.length > 1;
 
   const bar =
     enabled && onCompareRuns ? (
       <LocalRunPickBar
-        picked={picked}
-        hint="Tick two finished runs of one suite to compare them"
+        picked={pickedRows}
+        hint="Tick two finished runs of one suite to compare"
+        onClear={clear}
         onCompare={(aRunId, bRunId) => {
           const suiteId = suiteOf.get(aRunId);
           if (suiteId) onCompareRuns({ suiteId, aRunId, bRunId });

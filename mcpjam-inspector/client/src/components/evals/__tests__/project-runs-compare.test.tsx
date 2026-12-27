@@ -75,13 +75,13 @@ describe("ProjectRunsTable — compare two local runs", () => {
         onCompareRuns={onCompareRuns}
       />,
     );
-    const compare = screen.getByRole("button", { name: "Compare selected" });
+    expect(screen.queryByRole("button", { name: "Compare" })).toBeNull();
     await user.click(screen.getByRole("checkbox", { name: "Select run L2 to compare" }));
     expect(
       screen.getByRole("checkbox", { name: "Pick a run from the same suite" }),
     ).toHaveProperty("disabled", true);
     await user.click(screen.getByRole("checkbox", { name: "Select run L1 to compare" }));
-    await user.click(compare);
+    await user.click(screen.getByRole("button", { name: "Compare" }));
     expect(onCompareRuns).toHaveBeenCalledWith({
       suiteId: "lsuite_x",
       aRunId: "leval_x2",
@@ -99,7 +99,7 @@ describe("ProjectRunsTable — compare two local runs", () => {
       />,
     );
     expect(screen.queryByRole("checkbox")).toBeNull();
-    expect(screen.queryByRole("button", { name: "Compare selected" })).toBeNull();
+    expect(screen.queryByText(/^Tick two finished runs/)).toBeNull();
   });
 
   it("leaves out the Commit column when every listed run is local", () => {

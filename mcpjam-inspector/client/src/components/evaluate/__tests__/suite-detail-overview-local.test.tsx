@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { renderWithProviders, screen, within } from "@/test";
+import { fireEvent, renderWithProviders, screen, within } from "@/test";
 import { SuiteDetailOverview } from "../suite-detail-overview";
 import { useSuiteLocalRuns } from "../local-evals/use-local-eval-hooks";
 import { useLatestLocalRuns } from "../local-evals/use-latest-local-runs";
@@ -125,13 +125,24 @@ describe("SuiteDetailOverview — local results", () => {
     expect(
       screen.getByRole("region", { name: "Results by client" }),
     ).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Compare selected" })).toBeTruthy();
+    const runs = screen.getByTestId("suite-detail-run-history");
+    expect(
+      within(runs).getByText("Tick two finished runs to compare"),
+    ).toBeVisible();
+    for (const box of within(runs).getAllByRole("checkbox", { name: /to compare/ }).slice(0, 2)) {
+      fireEvent.click(box);
+    }
+    expect(within(runs).getByRole("button", { name: "Compare" })).toBeVisible();
+    fireEvent.click(within(runs).getByRole("button", { name: "Clear" }));
+    expect(
+      within(runs).getByText("Tick two finished runs to compare"),
+    ).toBeVisible();
   });
 
   it("leaves a cloud suite with local runs unchanged", () => {
     render("suite-1");
     expect(screen.queryByRole("region", { name: "Results by client" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Compare selected" })).toBeNull();
+    expect(screen.queryByText(/^Tick two finished runs/)).toBeNull();
     expect(screen.queryByRole("checkbox", { name: /to compare/ })).toBeNull();
   });
 

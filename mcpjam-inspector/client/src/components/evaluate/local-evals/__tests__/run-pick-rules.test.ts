@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { runPickState } from "../run-pick-rules";
+import { pickedRuns, runPickState } from "../run-pick-rules";
 
 const suiteOf = new Map([
   ["leval_x1", "lsuite_x"],
@@ -48,5 +48,18 @@ describe("runPickState", () => {
       disabled: false,
       label: "Select run leval_x1 to compare",
     });
+  });
+});
+
+describe("pickedRuns", () => {
+  it("names the picks in the order ticked and drops deleted runs", () => {
+    const rows = [
+      { _id: "b", name: "L2" },
+      { _id: "a", name: "L1" },
+    ];
+    expect(pickedRuns(["a", "gone", "b"], rows)).toEqual([
+      { id: "a", name: "L1" },
+      { id: "b", name: "L2" },
+    ]);
   });
 });
